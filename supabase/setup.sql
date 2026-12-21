@@ -276,6 +276,11 @@ create or replace function public.backoffice_login(p_username text, p_password t
 returns jsonb language plpgsql security definer set search_path = public, extensions as $$
 declare v_user public.backoffice_users; v_token uuid; v_exp timestamptz := now() + interval '12 hours';
 begin
+  -- First login for an account with no password yet: the password typed becomes its password.
+  update public.backoffice_users
+     set password_hash = crypt(p_password, gen_salt('bf'))
+   where username = lower(trim(coalesce(p_username, ''))) and is_active
+     and password_hash is null and length(coalesce(p_password, '')) >= 4;
   select * into v_user from public.backoffice_users
    where username = lower(trim(coalesce(p_username, ''))) and is_active and password_hash is not null;
   if not found or v_user.password_hash <> crypt(coalesce(p_password, ''), v_user.password_hash) then
