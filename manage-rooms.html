@@ -1,0 +1,3869 @@
+<!doctype html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate" />
+  <meta http-equiv="Pragma" content="no-cache" />
+  <meta http-equiv="Expires" content="0" />
+  <meta name="referrer" content="no-referrer" />
+  <title>Meeting Room Management | Katathani Collection</title>
+  <!-- BUILD: MANAGE-ROOMS-KATATHANI-RESORT-V1-20260802 -->
+  <!--
+    FILE MAP
+    01. Startup: theme and login guard
+    02. Style: one clean CSS system
+    03. Page content: header, dashboard, table and modals
+    04. Application script: Supabase and interactions
+
+    External file still required: logokata.jpg
+  -->
+
+  <!-- 01A. STARTUP — APPLY SAVED THEME BEFORE PAGE RENDER -->
+  <script>
+    (() => {
+      try {
+        const savedTheme = localStorage.getItem("katathani_dashboard_theme");
+        document.documentElement.dataset.theme = savedTheme === "dark" ? "dark" : "light";
+      } catch (_) {
+        document.documentElement.dataset.theme = "light";
+      }
+    })();
+  </script>
+  <!-- =========================================================
+       02. STYLE — SIMPLE LUXURY / FEEL-GOOD RESORT
+       All visual rules are kept in this single section.
+       ========================================================= -->
+  <style>
+/* Katathani Collection — Simple Luxury Meeting Room UI */
+* {
+  box-sizing: border-box;
+}
+
+html {
+  min-height: 100%;
+  background: var(--bg);
+}
+
+body {
+  min-height: 100vh;
+  margin: 0;
+  color: var(--text);
+  background:
+    radial-gradient(circle at 8% 0%, rgba(49, 94, 83, .07), transparent 26%),
+    radial-gradient(circle at 92% 0%, rgba(180, 154, 104, .08), transparent 24%),
+    var(--bg);
+  font-family: "Noto Sans Thai", Inter, system-ui, -apple-system, "Segoe UI", sans-serif;
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+}
+
+html[data-theme="dark"] body {
+  background:
+    radial-gradient(circle at 8% 0%, rgba(127, 178, 148, .06), transparent 28%),
+    radial-gradient(circle at 92% 0%, rgba(203, 178, 126, .06), transparent 24%),
+    var(--bg);
+}
+
+svg {
+  display: block;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+button,
+a,
+input,
+select,
+textarea {
+  font: inherit;
+}
+
+button,
+a {
+  -webkit-tap-highlight-color: transparent;
+}
+
+button:disabled {
+  cursor: not-allowed;
+  opacity: .58;
+}
+
+:focus-visible {
+  outline: 3px solid rgba(180, 154, 104, .34);
+  outline-offset: 2px;
+}
+
+/* Layout utilities */
+.mx-auto { margin-inline: auto; }
+.max-w-7xl { max-width: 80rem; }
+.max-w-3xl { max-width: 48rem; }
+.min-w-0 { min-width: 0; }
+.w-full { width: 100%; }
+.grid { display: grid; }
+.grid-cols-1 { grid-template-columns: minmax(0, 1fr); }
+.gap-4 { gap: 1rem; }
+.p-4 { padding: 1rem; }
+.p-5 { padding: 1.25rem; }
+.p-6 { padding: 1.5rem; }
+.px-4 { padding-inline: 1rem; }
+.py-4 { padding-block: 1rem; }
+.mb-6 { margin-bottom: 1.5rem; }
+.mt-1 { margin-top: .25rem; }
+.mt-2 { margin-top: .5rem; }
+.mt-3 { margin-top: .75rem; }
+.mt-5 { margin-top: 1.25rem; }
+.mt-6 { margin-top: 1.5rem; }
+.hidden { display: none !important; }
+
+/* Header */
+.topbar {
+  position: sticky;
+  top: 0;
+  z-index: 10000;
+  border-bottom: 1px solid var(--border);
+  background: color-mix(in srgb, var(--surface) 93%, transparent);
+  box-shadow: 0 8px 30px rgba(40, 49, 45, .05);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+}
+
+.topbar-inner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1.25rem;
+}
+
+.brand {
+  display: flex;
+  align-items: center;
+  gap: .85rem;
+  min-width: 0;
+}
+
+.brand-logo {
+  width: 50px;
+  height: 50px;
+  flex: 0 0 auto;
+  overflow: hidden;
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  background: #fff;
+  box-shadow: var(--shadow-small);
+}
+
+.brand-logo img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  padding: 6px;
+  background: #fff;
+}
+
+.brand-kicker,
+.section-kicker,
+.settings-popover-kicker {
+  margin: 0;
+  color: var(--gold);
+  font-size: .62rem;
+  font-weight: 800;
+  letter-spacing: .16em;
+}
+
+.page-title {
+  margin: .12rem 0 0;
+  color: var(--text);
+  font-size: clamp(1.15rem, 2vw, 1.55rem);
+  font-weight: 760;
+  line-height: 1.15;
+  letter-spacing: -.025em;
+}
+
+.brand-subtitle {
+  margin: .18rem 0 0;
+  color: var(--text-muted);
+  font-size: .69rem;
+  font-weight: 550;
+  letter-spacing: .02em;
+}
+
+.topbar-actions,
+.topbar-nav {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  flex-wrap: wrap;
+  gap: .5rem;
+}
+
+.login-box,
+.nav-link {
+  min-height: 40px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: .45rem;
+  padding: .58rem .76rem;
+  border: 1px solid var(--border);
+  border-radius: 11px;
+  color: var(--text-soft);
+  background: var(--surface);
+  font-size: .72rem;
+  font-weight: 700;
+  text-decoration: none;
+  box-shadow: none;
+  transition: background .16s ease, border-color .16s ease, color .16s ease;
+}
+
+.login-box {
+  justify-content: flex-start;
+}
+
+.login-label {
+  color: var(--text-muted);
+  font-size: .65rem;
+}
+
+.login-user {
+  color: var(--text);
+  font-weight: 800;
+}
+
+.nav-link {
+  cursor: pointer;
+}
+
+.nav-link:hover {
+  color: var(--brand-hover);
+  background: var(--surface-soft);
+  border-color: var(--border-strong);
+}
+
+.nav-link-danger {
+  color: #fff;
+  background: var(--danger);
+  border-color: var(--danger);
+}
+
+.nav-link-danger:hover {
+  color: #fff;
+  background: color-mix(in srgb, var(--danger) 88%, #000);
+  border-color: transparent;
+}
+
+.icon,
+.settings-gear {
+  width: 1rem;
+  height: 1rem;
+}
+
+.settings-chevron {
+  width: .78rem;
+  height: .78rem;
+  transition: transform .16s ease;
+}
+
+.settings-launcher[aria-expanded="true"] .settings-chevron {
+  transform: rotate(180deg);
+}
+
+.theme-sun { display: none; }
+html[data-theme="dark"] .theme-sun { display: inline-flex; }
+html[data-theme="dark"] .theme-moon { display: none; }
+
+/* Cards and headings */
+.glass {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  box-shadow: var(--shadow);
+}
+
+.card {
+  border-radius: var(--radius);
+}
+
+.hero-card {
+  position: relative;
+  overflow: hidden;
+}
+
+.hero-card::before,
+.panel::before {
+  content: "";
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: 4px;
+  background: linear-gradient(180deg, var(--brand), var(--gold));
+}
+
+.hero-card > *,
+.panel > * {
+  position: relative;
+  z-index: 1;
+}
+
+.section-title {
+  margin-bottom: 0;
+  color: var(--text);
+  font-size: clamp(1.6rem, 3vw, 2.15rem);
+  font-weight: 730;
+  line-height: 1.18;
+  letter-spacing: -.035em;
+}
+
+.section-subtitle {
+  margin-bottom: 0;
+  color: var(--text-soft);
+  font-size: .86rem;
+  line-height: 1.7;
+}
+
+.metric-card {
+  position: relative;
+  min-height: 108px;
+  overflow: hidden;
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  background: var(--surface-soft);
+}
+
+.metric-card::after {
+  content: "";
+  position: absolute;
+  inset: 0 0 auto;
+  height: 3px;
+  background: var(--brand);
+}
+
+.metric-active::after { background: var(--success); }
+.metric-closed::after { background: var(--warning); }
+.metric-maintenance::after { background: var(--danger); }
+
+.metric-label {
+  color: var(--text-muted);
+  font-size: .68rem;
+  font-weight: 700;
+}
+
+.metric-value {
+  margin-top: .4rem;
+  color: var(--text);
+  font-size: 1.95rem;
+  font-weight: 740;
+  line-height: 1;
+}
+
+.metric-caption {
+  margin-top: .4rem;
+  color: var(--text-muted);
+  font-size: .68rem;
+  font-weight: 500;
+}
+
+.panel {
+  position: relative;
+  overflow: hidden;
+}
+
+/* Forms and buttons */
+.toolbar {
+  display: grid;
+  grid-template-columns: minmax(240px, 1fr) minmax(155px, .42fr) minmax(175px, .48fr) auto auto;
+  align-items: end;
+  gap: .85rem;
+}
+
+label {
+  display: block;
+  margin-bottom: .42rem;
+  color: var(--text-soft);
+  font-size: .73rem;
+  font-weight: 700;
+}
+
+.input,
+.select,
+.textarea {
+  width: 100%;
+  min-height: 44px;
+  padding: .72rem .82rem;
+  color: var(--text);
+  background: var(--surface);
+  border: 1px solid var(--border-strong);
+  border-radius: 11px;
+  outline: 0;
+  transition: border-color .16s ease, box-shadow .16s ease, background .16s ease;
+}
+
+.textarea {
+  min-height: 94px;
+  resize: vertical;
+}
+
+.input::placeholder,
+.textarea::placeholder {
+  color: var(--text-muted);
+}
+
+.input:hover,
+.select:hover,
+.textarea:hover {
+  border-color: var(--gold);
+}
+
+.input:focus,
+.select:focus,
+.textarea:focus {
+  border-color: var(--gold);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--gold) 17%, transparent);
+}
+
+.input.is-invalid,
+.select.is-invalid,
+.textarea.is-invalid {
+  border-color: var(--danger) !important;
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--danger) 15%, transparent) !important;
+}
+
+.field-help {
+  margin-top: .34rem;
+  color: var(--text-muted);
+  font-size: .66rem;
+  line-height: 1.45;
+}
+
+.button {
+  min-height: 42px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: .45rem;
+  padding: .64rem .9rem;
+  border: 1px solid transparent;
+  border-radius: 11px;
+  font-size: .74rem;
+  font-weight: 760;
+  cursor: pointer;
+  transition: background .16s ease, border-color .16s ease, color .16s ease, transform .16s ease;
+}
+
+.button:hover:not(:disabled) {
+  transform: translateY(-1px);
+}
+
+.button-primary {
+  color: #fff;
+  background: var(--brand);
+  border-color: var(--brand);
+}
+
+.button-primary:hover:not(:disabled) {
+  background: var(--brand-hover);
+  border-color: var(--brand-hover);
+}
+
+.button-outline {
+  color: var(--text-soft);
+  background: var(--surface);
+  border-color: var(--border-strong);
+}
+
+.button-outline:hover:not(:disabled) {
+  color: var(--brand-hover);
+  background: var(--surface-soft);
+}
+
+.button-blue { color: #fff; background: var(--info); border-color: var(--info); }
+.button-green { color: #fff; background: var(--success); border-color: var(--success); }
+.button-red { color: #fff; background: var(--danger); border-color: var(--danger); }
+.button-small { min-height: 34px; padding: .45rem .62rem; font-size: .68rem; }
+.button.is-loading .icon,
+.nav-link.is-loading .icon { animation: spin .8s linear infinite; }
+
+@keyframes spin { to { transform: rotate(360deg); } }
+
+/* Messages and status */
+.message {
+  display: none;
+  margin-bottom: 1rem;
+  padding: .78rem .9rem;
+  border: 1px solid var(--border);
+  border-radius: 11px;
+  font-size: .75rem;
+  font-weight: 650;
+}
+
+.message.show { display: block; }
+.message-success { color: var(--success); background: color-mix(in srgb, var(--success) 10%, var(--surface)); border-color: color-mix(in srgb, var(--success) 30%, var(--border)); }
+.message-warning { color: var(--warning); background: color-mix(in srgb, var(--warning) 10%, var(--surface)); border-color: color-mix(in srgb, var(--warning) 30%, var(--border)); }
+.message-error { color: var(--danger); background: color-mix(in srgb, var(--danger) 10%, var(--surface)); border-color: color-mix(in srgb, var(--danger) 30%, var(--border)); }
+.message-info { color: var(--info); background: color-mix(in srgb, var(--info) 10%, var(--surface)); border-color: color-mix(in srgb, var(--info) 30%, var(--border)); }
+
+.panel-status-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: .65rem;
+  margin-top: .85rem;
+  padding: .62rem .72rem;
+  color: var(--text-muted);
+  background: var(--surface-soft);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  font-size: .68rem;
+  font-weight: 600;
+}
+
+.sync-indicator {
+  display: inline-flex;
+  align-items: center;
+  gap: .4rem;
+}
+
+.sync-indicator::before {
+  content: "";
+  width: .44rem;
+  height: .44rem;
+  border-radius: 50%;
+  background: var(--text-muted);
+}
+
+.sync-indicator.is-loading::before { background: var(--warning); animation: pulse 1s ease-in-out infinite; }
+.sync-indicator.is-success::before { background: var(--success); }
+.sync-indicator.is-error::before { background: var(--danger); }
+@keyframes pulse { 50% { opacity: .35; } }
+
+/* Table */
+.table-wrap {
+  max-height: 640px;
+  overflow: auto;
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  background: var(--surface);
+}
+
+.table-wrap table {
+  min-width: 1120px;
+  width: 100%;
+  border-collapse: collapse;
+  color: var(--text-soft);
+  font-size: .75rem;
+}
+
+.table-wrap th {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  padding: .82rem;
+  color: #fff;
+  text-align: left;
+  white-space: nowrap;
+  background: var(--brand);
+  border-bottom: 1px solid color-mix(in srgb, var(--brand) 75%, #000);
+  font-size: .66rem;
+  font-weight: 760;
+  letter-spacing: .02em;
+}
+
+html[data-theme="dark"] .table-wrap th {
+  color: #1f2b26;
+  background: var(--gold);
+  border-bottom-color: var(--gold);
+}
+
+.table-wrap td {
+  padding: .78rem .82rem;
+  vertical-align: middle;
+  border-bottom: 1px solid var(--border);
+}
+
+.table-wrap tbody tr:nth-child(even) { background: color-mix(in srgb, var(--surface-soft) 58%, transparent); }
+.table-wrap tbody tr:hover { background: var(--gold-soft); }
+
+.room-code {
+  display: inline-flex;
+  padding: .27rem .46rem;
+  border: 1px solid color-mix(in srgb, var(--brand) 18%, var(--border));
+  border-radius: 7px;
+  color: var(--brand);
+  background: var(--brand-soft);
+  font-size: .67rem;
+  font-weight: 780;
+}
+
+.room-name { color: var(--text); font-weight: 760; }
+.room-sub { margin-top: .16rem; color: var(--text-muted); font-size: .65rem; }
+
+.status-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: .32rem;
+  padding: .3rem .58rem;
+  border: 1px solid transparent;
+  border-radius: 999px;
+  font-size: .63rem;
+  font-weight: 720;
+  white-space: nowrap;
+}
+
+.status-badge::before {
+  content: "";
+  width: .38rem;
+  height: .38rem;
+  border-radius: 50%;
+  background: currentColor;
+}
+
+.status-active { color: var(--success); background: color-mix(in srgb, var(--success) 10%, var(--surface)); border-color: color-mix(in srgb, var(--success) 28%, var(--border)); }
+.status-temporarily_closed { color: var(--warning); background: color-mix(in srgb, var(--warning) 10%, var(--surface)); border-color: color-mix(in srgb, var(--warning) 28%, var(--border)); }
+.status-maintenance { color: var(--danger); background: color-mix(in srgb, var(--danger) 10%, var(--surface)); border-color: color-mix(in srgb, var(--danger) 28%, var(--border)); }
+.status-hidden { color: var(--info); background: color-mix(in srgb, var(--info) 10%, var(--surface)); border-color: color-mix(in srgb, var(--info) 28%, var(--border)); }
+.status-archived { color: var(--text-muted); background: var(--surface-soft); border-color: var(--border); }
+
+.action-row { display: flex; flex-wrap: wrap; gap: .35rem; }
+.empty-state { padding: 2.4rem 1rem; color: var(--text-muted); text-align: center; }
+
+/* Modal */
+.modal {
+  position: fixed;
+  inset: 0;
+  z-index: 20000;
+  display: none;
+  align-items: center;
+  justify-content: center;
+  padding: 1rem;
+}
+
+.modal.show { display: flex; }
+
+.modal-backdrop {
+  position: absolute;
+  inset: 0;
+  background: rgba(22, 29, 25, .54);
+  backdrop-filter: blur(5px);
+}
+
+.modal-dialog {
+  position: relative;
+  z-index: 1;
+  width: min(880px, 100%);
+  max-height: 92vh;
+  overflow: auto;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--surface);
+  box-shadow: 0 30px 80px rgba(0, 0, 0, .24);
+}
+
+.modal-header {
+  position: sticky;
+  top: 0;
+  z-index: 3;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: 1.05rem 1.2rem;
+  border-bottom: 1px solid var(--border);
+  background: var(--surface);
+}
+
+.modal-title {
+  margin-bottom: 0;
+  color: var(--text);
+  font-size: 1.16rem;
+  font-weight: 740;
+}
+
+.modal-body { padding: 1.2rem; }
+.modal-footer { display: flex; justify-content: flex-end; flex-wrap: wrap; gap: .65rem; padding: .95rem 1.2rem; border-top: 1px solid var(--border); }
+.form-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .85rem; }
+.form-full { grid-column: 1 / -1; }
+.closure-section { display: none; grid-column: 1 / -1; padding: .9rem; border: 1px solid var(--border); border-radius: 12px; background: var(--gold-soft); }
+.closure-section.show { display: block; }
+
+/* Settings menu */
+.settings-menu-wrap { position: relative; display: inline-flex; align-items: center; z-index: 10002; }
+.settings-popover[hidden],
+.settings-menu-overlay[hidden] { display: none !important; }
+
+.settings-popover {
+  position: fixed;
+  z-index: 10001;
+  width: min(390px, calc(100vw - 32px));
+  max-height: calc(100vh - 32px);
+  overflow: auto;
+  padding: .72rem;
+  color: var(--text);
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  box-shadow: 0 24px 68px rgba(20, 28, 24, .18);
+  animation: menu-in .14s ease-out;
+}
+
+@keyframes menu-in {
+  from { opacity: 0; transform: translateY(-5px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+.settings-popover-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: .75rem;
+  padding: .3rem .3rem .68rem;
+  border-bottom: 1px solid var(--border);
+}
+
+.settings-popover-title { margin-top: .15rem; color: var(--text); font-size: .96rem; font-weight: 740; }
+.settings-popover-subtitle { margin-top: .18rem; color: var(--text-muted); font-size: .68rem; line-height: 1.45; }
+.settings-close { width: 2rem; height: 2rem; display: inline-flex; align-items: center; justify-content: center; flex: 0 0 auto; color: var(--text-soft); background: var(--surface-soft); border: 1px solid var(--border); border-radius: 9px; cursor: pointer; }
+.settings-close svg { width: .9rem; height: .9rem; }
+.settings-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .5rem; padding-top: .62rem; }
+
+.settings-card-link {
+  min-height: 86px;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: flex-start;
+  gap: .6rem;
+  padding: .68rem;
+  color: var(--text);
+  text-decoration: none;
+  background: var(--surface-soft);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  transition: background .16s ease, border-color .16s ease;
+}
+
+.settings-card-link:hover { color: var(--text); background: var(--surface-hover); border-color: var(--border-strong); }
+.settings-card-link.active { background: var(--brand-soft); border-color: color-mix(in srgb, var(--brand) 30%, var(--border)); }
+.settings-card-icon { width: 2rem; height: 2rem; display: inline-flex; align-items: center; justify-content: center; border-radius: 9px; color: #fff; background: var(--brand); }
+.settings-card-icon svg { width: 1rem; height: 1rem; }
+.settings-card-title { display: block; color: var(--text); font-size: .74rem; font-weight: 760; }
+.settings-card-description { display: block; margin-top: .2rem; color: var(--text-muted); font-size: .61rem; line-height: 1.4; }
+.settings-card-meta { grid-column: 2; display: flex; gap: .3rem; margin-top: .25rem; }
+.settings-current-badge,
+.settings-new-badge { display: inline-flex; padding: .16rem .34rem; border-radius: 999px; font-size: .47rem; font-weight: 800; }
+.settings-current-badge { color: var(--success); background: color-mix(in srgb, var(--success) 10%, var(--surface)); }
+.settings-new-badge { color: var(--info); background: color-mix(in srgb, var(--info) 10%, var(--surface)); }
+.settings-menu-note { display: none; }
+.settings-menu-overlay { position: fixed; inset: 0; z-index: 9998; background: rgba(18, 25, 21, .18); backdrop-filter: blur(2px); }
+
+@media (min-width: 640px) {
+  .sm\:grid-cols-2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+
+@media (min-width: 768px) {
+  .md\:p-6 { padding: 1.5rem; }
+  .md\:p-7 { padding: 1.75rem; }
+  .md\:p-8 { padding: 2rem; }
+  .md\:px-8 { padding-inline: 2rem; }
+}
+
+@media (min-width: 1280px) {
+  .xl\:grid-cols-4 { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+}
+
+@media (max-width: 1050px) {
+  .topbar-inner { align-items: flex-start; flex-direction: column; }
+  .topbar-actions,
+  .topbar-nav { width: 100%; justify-content: flex-start; }
+  .toolbar { grid-template-columns: 1fr 1fr; }
+  .toolbar .toolbar-action { grid-column: 1 / -1; }
+}
+
+@media (max-width: 720px) {
+  .brand-logo { width: 46px; height: 46px; }
+  .login-box { width: 100%; justify-content: space-between; }
+  .nav-link { flex: 1 1 42%; }
+  .toolbar { grid-template-columns: 1fr; }
+  .toolbar .toolbar-action { grid-column: auto; }
+  .form-grid { grid-template-columns: 1fr; }
+  .form-full,
+  .closure-section { grid-column: auto; }
+  .hero-card { padding: 1.2rem !important; }
+  .section-title { font-size: 1.48rem; }
+  .settings-menu-wrap { position: static; }
+  .settings-popover { top: 5.2rem !important; left: 1rem !important; right: 1rem !important; width: auto !important; max-height: calc(100vh - 6.2rem); }
+  .settings-grid { grid-template-columns: 1fr; }
+}
+
+@media (max-width: 460px) {
+  .nav-link { flex-basis: 100%; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    scroll-behavior: auto !important;
+    animation-duration: .01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: .01ms !important;
+  }
+}
+
+/* Manage Rooms compatibility: structural rules retained; obsolete colors removed. */
+@media screen {
+  html,
+  body,
+  .glass,
+  .metric-card,
+  .input,
+  .select,
+  .textarea,
+  .button,
+  .nav-link,
+  .settings-popover,
+  .settings-card-link,
+  .table-wrap,
+  .modal-dialog {
+    transition: background-color .22s ease, background .22s ease,
+                color .22s ease, border-color .22s ease,
+                box-shadow .22s ease, transform .18s ease;
+  }
+
+  .topbar {
+    border-bottom-width: 3px;
+    border-bottom-style: solid;
+  }
+
+  .brand-logo {
+    width: 62px;
+    height: 62px;
+    border-radius: 17px;
+  }
+
+  .page-title {
+    font-size: clamp(1.35rem, 2.2vw, 1.9rem);
+    font-weight: 900;
+    text-shadow: 0 5px 20px rgba(0,0,0,.22);
+  }
+
+  #themeToggle:hover {
+    transform: translateY(-2px) scale(1.01);
+  }
+
+  .glass {
+    border-width: 1px;
+    border-style: solid;
+  }
+
+  .hero-card::before,
+  .panel::before {
+    inset: 0 auto 0 0;
+    width: 5px;
+  }
+
+  .section-title {
+    font-weight: 850;
+  }
+
+  .metric-card {
+    min-height: 126px;
+  }
+
+  .metric-card:hover {
+    transform: translateY(-3px);
+  }
+
+  .metric-card::after {
+    height: 5px;
+  }
+
+  .metric-value {
+    font-weight: 900;
+  }
+
+  .button {
+    font-weight: 850;
+  }
+
+  .button:hover:not(:disabled) {
+    transform: translateY(-2px);
+  }
+
+  .message {
+    border-radius: 14px;
+  }
+
+  .table-wrap th {
+    border-bottom: 0 !important;
+  }
+
+  .table-wrap::-webkit-scrollbar-thumb {
+    border-radius: 999px;
+  }
+}
+
+/* ============================================================
+   KATATHANI COLLECTION — TROPICAL PALM THEME
+   Light: Garden Mist · Palm Green · Teak Gold · Coral Accent
+   Dark: Rainforest · Deep Palm · Warm Teak
+   Single visual layer; application logic remains unchanged.
+   ============================================================ */
+@media screen {
+  :root {
+    color-scheme: light;
+    --bg: #f1f4ed;
+    --surface: rgba(255, 254, 251, .97);
+    --surface-soft: #f8f7f1;
+    --surface-hover: #eef3ed;
+    --border: #d9e2d9;
+    --border-strong: #bdcdbf;
+    --text: #27332d;
+    --text-soft: #617168;
+    --text-muted: #87958c;
+    --brand: #2a6a55;
+    --brand-hover: #1c4f3e;
+    --brand-soft: #e8f3ec;
+    --gold: #c59655;
+    --gold-soft: #f8efdf;
+    --success: #438264;
+    --warning: #aa752f;
+    --danger: #a85e5e;
+    --info: #527f7a;
+    --shadow: 0 20px 52px rgba(40, 49, 45, .10);
+    --shadow-small: 0 9px 25px rgba(40, 49, 45, .07);
+  }
+
+  html[data-theme="dark"] {
+    color-scheme: dark;
+    --bg: #0d1712;
+    --surface: rgba(27, 37, 32, .97);
+    --surface-soft: #192d24;
+    --surface-hover: #21392e;
+    --border: #2d4a3b;
+    --border-strong: #456655;
+    --text: #f1f4ed;
+    --text-soft: #c5d2c9;
+    --text-muted: #91a197;
+    --brand: #b5dec7;
+    --brand-hover: #d2eadc;
+    --brand-soft: #244a38;
+    --gold: #d4ac6a;
+    --gold-soft: #443522;
+    --success: #84c19d;
+    --warning: #dfb96f;
+    --danger: #df9692;
+    --info: #88c0ba;
+    --shadow: 0 24px 60px rgba(0, 0, 0, .32);
+    --shadow-small: 0 10px 28px rgba(0, 0, 0, .22);
+  }
+
+  html,
+  body,
+  .glass,
+  .input,
+  .select,
+  .textarea,
+  .button,
+  .nav-link,
+  .settings-popover,
+  .settings-card-link,
+  .table-wrap,
+  .modal-dialog {
+    transition: background-color .22s ease, background .22s ease,
+                color .22s ease, border-color .22s ease,
+                box-shadow .22s ease, transform .18s ease;
+  }
+
+  body {
+    color: var(--text);
+    background:
+      radial-gradient(circle at 10% 0%, rgba(65, 143, 99, .16), transparent 30%),
+      radial-gradient(circle at 92% 4%, rgba(196, 165, 108, .14), transparent 28%),
+      linear-gradient(145deg, #edf5ee 0%, #fbf8f0 58%, #edf6f0 100%);
+  }
+
+  html[data-theme="dark"] body {
+    background:
+      radial-gradient(circle at 10% 0%, rgba(126, 197, 151, .10), transparent 31%),
+      radial-gradient(circle at 92% 4%, rgba(211, 182, 126, .09), transparent 27%),
+      linear-gradient(145deg, #09140e 0%, #10271d 56%, #0b1c14 100%);
+  }
+
+  /* Header */
+  .topbar {
+    color: #fff;
+    background:
+      radial-gradient(circle at 85% 0%, rgba(255,255,255,.13), transparent 27%),
+      linear-gradient(118deg, #104c38 0%, #2a6a55 50%, #6c9f7b 100%);
+    border-bottom: 3px solid #d5aa63;
+    box-shadow: 0 18px 46px rgba(24, 75, 61, .25);
+  }
+
+  html[data-theme="dark"] .topbar {
+    background:
+      radial-gradient(circle at 84% 0%, rgba(211,182,126,.11), transparent 27%),
+      linear-gradient(118deg, #081a11 0%, #123d2c 52%, #286247 100%);
+    border-bottom-color: var(--gold);
+    box-shadow: 0 20px 52px rgba(0,0,0,.46);
+  }
+
+  .brand-kicker,
+  .topbar .settings-popover-kicker { color: #f3d7a0 !important; }
+  .page-title { color: #fff !important; text-shadow: 0 5px 18px rgba(0,0,0,.20); }
+  .brand-subtitle { color: rgba(240,249,244,.82) !important; }
+
+  .login-box,
+  .topbar .nav-link {
+    color: #fff;
+    background: rgba(255,255,255,.10);
+    border-color: rgba(255,255,255,.19);
+    box-shadow: inset 0 1px 0 rgba(255,255,255,.09);
+  }
+  .login-label { color: rgba(235,247,240,.68) !important; }
+  .login-user { color: #fff !important; }
+  .topbar .nav-link:hover {
+    color: #fff;
+    background: rgba(255,255,255,.17);
+    border-color: rgba(237,213,166,.52);
+  }
+  .topbar .nav-link.active,
+  .topbar .settings-launcher[aria-expanded="true"] {
+    color: #1b4d39;
+    background: linear-gradient(135deg, #fffaf0, #e8d2a0);
+    border-color: rgba(255,255,255,.54);
+    box-shadow: 0 9px 22px rgba(16,54,43,.24), inset 0 1px 0 rgba(255,255,255,.75);
+  }
+  .topbar .nav-link-danger {
+    color: #fff;
+    background: linear-gradient(135deg, #9c5d5d, #ba7777);
+    border-color: rgba(255,255,255,.12);
+    box-shadow: 0 9px 19px rgba(126,53,53,.20);
+  }
+  .topbar .nav-link-danger:hover { background: linear-gradient(135deg, #8c5050, #aa6666); }
+  #themeToggle {
+    color: #123d2c !important;
+    background: linear-gradient(135deg, #e7f5eb, #d9b56f) !important;
+    border-color: rgba(255,255,255,.46) !important;
+  }
+  html[data-theme="dark"] #themeToggle {
+    color: #0d2419 !important;
+    background: linear-gradient(135deg, #bce3cd, #e3bd72) !important;
+  }
+
+  /* Cards and layout */
+  .glass {
+    color: var(--text);
+    background: var(--surface);
+    border-color: rgba(255,255,255,.88);
+    box-shadow: var(--shadow), inset 0 1px 0 rgba(255,255,255,.74);
+  }
+  html[data-theme="dark"] .glass {
+    border-color: var(--border);
+    box-shadow: var(--shadow), inset 0 1px 0 rgba(255,255,255,.035);
+  }
+  .hero-card::before,
+  .panel::before {
+    width: 5px;
+    background: linear-gradient(180deg, #2d7658 0%, #84b58f 52%, #d4a85f 100%);
+  }
+  .section-kicker { color: var(--gold) !important; }
+  .section-title { color: var(--text) !important; }
+  .section-subtitle { color: var(--text-soft) !important; }
+
+  /* Metrics */
+  .metric-card {
+    background:
+      radial-gradient(circle at 92% 8%, rgba(61,137,95,.10), transparent 32%),
+      var(--surface-soft);
+    border-color: var(--border);
+    box-shadow: var(--shadow-small);
+  }
+  .metric-card::after { height: 4px; }
+  .metric-all::after { background: linear-gradient(90deg, #35735b, #78ab88); }
+  .metric-active::after { background: linear-gradient(90deg, #3d895f, #84bc92); }
+  .metric-closed::after { background: linear-gradient(90deg, #b7803c, #e1b96f); }
+  .metric-maintenance::after { background: linear-gradient(90deg, #a75d5d, #dd8f8f); }
+  .metric-value { color: var(--text) !important; }
+  .metric-label,
+  .metric-caption { color: var(--text-muted) !important; }
+
+  /* Forms and buttons */
+  label { color: var(--text-soft); }
+  .input,
+  .select,
+  .textarea {
+    color: var(--text);
+    background: var(--surface);
+    border-color: var(--border-strong);
+    box-shadow: inset 0 1px 0 rgba(255,255,255,.65);
+  }
+  html[data-theme="dark"] .input,
+  html[data-theme="dark"] .select,
+  html[data-theme="dark"] .textarea {
+    background: #172b20;
+    box-shadow: inset 0 1px 0 rgba(255,255,255,.025);
+  }
+  .input:hover,
+  .select:hover,
+  .textarea:hover { border-color: #75ad8a; }
+  .input:focus,
+  .select:focus,
+  .textarea:focus {
+    border-color: #3d8a65;
+    box-shadow: 0 0 0 4px rgba(61,138,101,.14);
+  }
+  .button-primary {
+    color: #fff;
+    background: linear-gradient(135deg, #246b50, #43926d);
+    border-color: transparent;
+    box-shadow: 0 9px 20px rgba(36,90,75,.20);
+  }
+  .button-primary:hover:not(:disabled) { background: linear-gradient(135deg, #1d5c45, #367e5e); }
+  .button-blue { color: #fff; background: linear-gradient(135deg, #397e78, #5ca6a0); border-color: transparent; }
+  .button-green { color: #fff; background: linear-gradient(135deg, #41875f, #65a978); border-color: transparent; }
+  .button-red { color: #fff; background: linear-gradient(135deg, #985c5c, #b97777); border-color: transparent; }
+  .button-outline {
+    color: var(--brand-hover);
+    background: var(--brand-soft);
+    border-color: rgba(42,106,85,.20);
+  }
+  .button-outline:hover:not(:disabled) { color: var(--brand-hover); background: #dceee3; }
+  html[data-theme="dark"] .button-outline { color: #d8ebdf; background: #1e3d2d; border-color: var(--border); }
+
+  /* Table and status */
+  .table-wrap {
+    background: var(--surface);
+    border-color: var(--border);
+    box-shadow: var(--shadow-small);
+  }
+  .table-wrap th {
+    color: #f8fffb;
+    background: linear-gradient(180deg, #2e7a58 0%, #246b50 62%, #174b35 100%);
+    border-bottom-color: #12402d;
+  }
+  html[data-theme="dark"] .table-wrap th {
+    color: #17382e;
+    background: linear-gradient(180deg, #cee9d7 0%, #a6d7ba 54%, #7fc19b 100%);
+    border-bottom-color: #7fc19b;
+  }
+  .table-wrap tbody tr:nth-child(even) { background: rgba(76,126,101,.045); }
+  .table-wrap tbody tr:hover { background: #e5f2e9; }
+  html[data-theme="dark"] .table-wrap tbody tr:hover { background: #203b2c; }
+  .table-wrap td { color: var(--text-soft); border-color: var(--border); }
+  .room-code { color: var(--brand); background: var(--brand-soft); border-color: rgba(42,106,85,.18); }
+  .room-name { color: var(--text); }
+  .table-wrap::-webkit-scrollbar-thumb { background: linear-gradient(#70af88, #c89b57); }
+
+  .status-active { color: #39765a; background: #e4f2e8; border-color: #acd0b7; }
+  .status-temporarily_closed { color: #936b2e; background: #f9efd9; border-color: #dfc38f; }
+  .status-maintenance { color: #945858; background: #f8e7e7; border-color: #dcb3b3; }
+  .status-hidden { color: #4f7477; background: #e8f1f1; border-color: #b8d0d1; }
+  .status-archived { color: #6e776f; background: #edf0ed; border-color: #d2d9d3; }
+  html[data-theme="dark"] .status-active { color: #a8d9b8; background: rgba(71,130,102,.17); border-color: rgba(137,189,158,.27); }
+  html[data-theme="dark"] .status-temporarily_closed { color: #e8ca8f; background: rgba(170,125,63,.17); border-color: rgba(223,189,123,.27); }
+  html[data-theme="dark"] .status-maintenance { color: #e2aaaa; background: rgba(167,97,97,.17); border-color: rgba(220,150,150,.26); }
+  html[data-theme="dark"] .status-hidden { color: #a7d0d3; background: rgba(79,127,132,.17); border-color: rgba(140,186,192,.26); }
+
+  /* Messages, status row and modals */
+  .panel-status-row { color: var(--text-muted); background: var(--surface-soft); border-color: var(--border); }
+  .message-success { color: var(--success); background: #e7f2ea; border-color: #b6d4bf; }
+  .message-warning { color: var(--warning); background: #faf0dc; border-color: #dfc591; }
+  .message-error { color: var(--danger); background: #f9e8e8; border-color: #dfb8b8; }
+  .message-info { color: var(--info); background: #e9f2f2; border-color: #b9d1d3; }
+  .modal-backdrop { background: rgba(6,25,18,.68); backdrop-filter: blur(8px); }
+  .modal-dialog { color: var(--text); background: var(--surface); border-color: var(--border); box-shadow: 0 30px 88px rgba(13,57,44,.30); }
+  html[data-theme="dark"] .modal-dialog { box-shadow: 0 32px 94px rgba(0,0,0,.60); }
+  .modal-header,
+  .modal-footer { background: var(--surface); border-color: var(--border); }
+  .modal-title { color: var(--text); }
+
+  /* Settings */
+  .settings-popover {
+    color: var(--text);
+    background:
+      radial-gradient(circle at 96% 0%, rgba(196,165,108,.13), transparent 25%),
+      linear-gradient(145deg, rgba(255,255,252,.99), rgba(239,247,242,.99));
+    border-color: rgba(42,106,85,.17);
+    box-shadow: 0 28px 72px rgba(20,70,55,.24);
+  }
+  html[data-theme="dark"] .settings-popover {
+    background:
+      radial-gradient(circle at 96% 0%, rgba(211,182,126,.11), transparent 25%),
+      linear-gradient(145deg, rgba(25,39,32,.99), rgba(13,27,22,.99));
+    border-color: var(--border);
+    box-shadow: 0 30px 78px rgba(0,0,0,.55);
+  }
+  .settings-popover::before { background: #f1f8f4; border-color: rgba(42,106,85,.15); }
+  html[data-theme="dark"] .settings-popover::before { background: #17271f; border-color: var(--border); }
+  .settings-card-link { color: var(--text); background: rgba(255,255,255,.86); border-color: rgba(42,106,85,.13); }
+  .settings-card-link:hover { color: var(--text); background: #f0f8f3; border-color: rgba(78,140,113,.42); }
+  .settings-card-link.active { color: #234b3e; background: linear-gradient(145deg, #edf7f1, #ead9b4); border-color: rgba(196,165,108,.54); }
+  html[data-theme="dark"] .settings-card-link { color: var(--text); background: linear-gradient(145deg, rgba(31,50,40,.95), rgba(20,35,28,.95)); border-color: var(--border); }
+  html[data-theme="dark"] .settings-card-link:hover { color: #fff; background: linear-gradient(145deg, rgba(40,66,53,.98), rgba(27,47,37,.98)); border-color: rgba(166,210,191,.34); }
+  html[data-theme="dark"] .settings-card-link.active { color: #fff9ec; background: linear-gradient(145deg, rgba(60,82,64,.92), rgba(69,56,32,.90)); border-color: rgba(211,182,126,.46); }
+  .settings-card-icon { color: #fff; background: linear-gradient(145deg, #2a6a55, #5b9279); box-shadow: 0 8px 18px rgba(42,106,85,.20); }
+  .settings-card-link:nth-child(2) .settings-card-icon { background: linear-gradient(145deg, #4f7f84, #78a5a8); }
+  .settings-card-link:nth-child(3) .settings-card-icon { background: linear-gradient(145deg, #8a7449, #c89b57); }
+  .settings-card-link:nth-child(4) .settings-card-icon { background: linear-gradient(145deg, #3d895f, #7faf8b); }
+  .settings-card-link.active .settings-card-icon { color: #21493b; background: linear-gradient(145deg, #f7f5e8, #d7be89); }
+  html[data-theme="dark"] .settings-card-icon { color: #11271e; background: linear-gradient(145deg, #bde0d0, #89bfa7); }
+  .settings-menu-note { color: #5f512e; background: #f8f0dd; border-color: rgba(196,165,108,.24); }
+  html[data-theme="dark"] .settings-menu-note { color: #e3cf9f; background: rgba(196,165,108,.10); border-color: rgba(211,182,126,.18); }
+  .settings-menu-overlay { background: rgba(5,28,20,.30); }
+  html[data-theme="dark"] .settings-menu-overlay { background: rgba(0,8,5,.48); }
+  .settings-popover::-webkit-scrollbar-thumb { background: linear-gradient(#70af88, #c89b57); }
+
+  :where(button, a, input, select, textarea):focus-visible {
+    outline: 3px solid rgba(196,165,108,.58);
+    outline-offset: 3px;
+  }
+}
+
+/* ===== Separate Meeting Room / Restaurant sections ===== */
+.management-sections { display:grid; grid-template-columns:1fr; gap:1.75rem; }
+.management-section { position:relative; overflow:hidden; }
+.management-section::before { content:""; position:absolute; inset:0 auto 0 0; width:5px; }
+.management-section.meeting-section::before { background:linear-gradient(180deg,#246b50,#78ab88); }
+.management-section.restaurant-section::before { background:linear-gradient(180deg,#a97531,#d4aa63); }
+.management-section-head { display:flex; align-items:flex-start; justify-content:space-between; flex-wrap:wrap; gap:1rem; margin-bottom:1rem; }
+.management-section-title { margin:0; color:var(--text); font-size:1.22rem; font-weight:900; letter-spacing:-.025em; }
+.management-section-subtitle { margin:.3rem 0 0; color:var(--text-muted); font-size:.74rem; line-height:1.55; }
+.management-section-count { display:inline-flex; align-items:center; gap:.4rem; margin-top:.55rem; padding:.3rem .62rem; border:1px solid var(--border); border-radius:999px; background:var(--surface-soft); color:var(--text-soft); font-size:.66rem; font-weight:800; }
+.restaurant-section .table-wrap th { background:linear-gradient(180deg,#b5823e 0%,#93682d 62%,#735022 100%); border-bottom-color:#64451d; }
+html[data-theme="dark"] .restaurant-section .table-wrap th { color:#38270d; background:linear-gradient(180deg,#f1d7a5 0%,#dbb773 55%,#bd9148 100%); }
+.section-add-button { min-width:172px; }
+@media (min-width:1180px) {
+  .management-sections { grid-template-columns:1fr; align-items:start; }
+  .management-section .table-wrap table { min-width:1120px; }
+}
+
+</style>
+</head>
+
+<body>
+  <!-- 01B. STARTUP — LOGIN GUARD -->
+  <script>
+    const backofficeToken = sessionStorage.getItem("backoffice_token");
+
+    if (
+      sessionStorage.getItem("approve_logged_in") !== "true" ||
+      !backofficeToken
+    ) {
+      sessionStorage.setItem("login_destination", "manage-rooms.html");
+      const loginUrl = new URL("login.html", window.location.href);
+      loginUrl.searchParams.set("next", "manage-rooms.html");
+      window.location.replace(loginUrl.href);
+    }
+  </script>
+
+
+  <!-- =========================================================
+       03. PAGE CONTENT
+       Header, overview, controls, room table and modals.
+       ========================================================= -->
+  <header class="topbar">
+    <div class="topbar-inner mx-auto max-w-7xl px-4 py-4 md:px-8">
+      <div class="brand">
+        <div class="brand-logo">
+          <img src="logokata.jpg" alt="Katathani Collection" />
+        </div>
+        <div class="min-w-0">
+          <p class="brand-kicker">KATATHANI COLLECTION</p>
+          <h1 class="page-title">Meeting Room & Restaurant Management</h1>
+          <p class="brand-subtitle">MEETING ROOM SYSTEM · BACK OFFICE</p>
+        </div>
+      </div>
+
+      <div class="topbar-actions">
+        <div class="login-box">
+          <span class="login-label">Login User</span>
+          <span id="currentUser" class="login-user">Back Office</span>
+        </div>
+
+        <nav class="topbar-nav" aria-label="Back Office Navigation">
+
+          <div class="settings-menu-wrap">
+            <button
+              id="settingsMenuButton"
+              type="button"
+              class="nav-link settings-launcher"
+              aria-label="เปิดเมนู Settings"
+              aria-haspopup="true"
+              aria-expanded="false"
+              aria-controls="settingsMenu"
+            >
+              <svg class="settings-gear" viewBox="0 0 24 24" aria-hidden="true">
+                <circle cx="12" cy="12" r="3"></circle>
+                <path d="M19.4 15a1.7 1.7 0 0 0 .34 1.88l.06.06-2.83 2.83-.06-.06A1.7 1.7 0 0 0 15 19.4a1.7 1.7 0 0 0-1 .6 1.7 1.7 0 0 0-.4 1.1V21h-4v-.1A1.7 1.7 0 0 0 8.6 19.4a1.7 1.7 0 0 0-1.88.34l-.06.06-2.83-2.83.06-.06A1.7 1.7 0 0 0 4.6 15a1.7 1.7 0 0 0-.6-1 1.7 1.7 0 0 0-1.1-.4H3v-4h.1A1.7 1.7 0 0 0 4.6 8.6a1.7 1.7 0 0 0-.34-1.88l-.06-.06 2.83-2.83.06.06A1.7 1.7 0 0 0 9 4.6a1.7 1.7 0 0 0 1-.6 1.7 1.7 0 0 0 .4-1.1V3h4v.1A1.7 1.7 0 0 0 15.4 4.6a1.7 1.7 0 0 0 1.88-.34l.06-.06 2.83 2.83-.06.06A1.7 1.7 0 0 0 19.4 9c.12.37.33.7.6 1 .3.28.7.42 1.1.4h.1v4h-.1a1.7 1.7 0 0 0-1.7.6Z"></path>
+              </svg>
+              <span>เมนูระบบ</span>
+              <svg class="settings-chevron" viewBox="0 0 24 24" aria-hidden="true">
+                <path d="m7 10 5 5 5-5"></path>
+              </svg>
+            </button>
+
+            <div id="settingsMenu" class="settings-popover" hidden>
+              <div class="settings-popover-head">
+                <div>
+                  <div class="settings-popover-kicker">SYSTEM MENU</div>
+                  <div class="settings-popover-title">เลือกหน้าใช้งาน</div>
+                  <div class="settings-popover-subtitle">
+                    เลือกส่วนของระบบ Meeting Room ที่ต้องการเข้าใช้งาน
+                  </div>
+                </div>
+
+                <button
+                  id="settingsMenuClose"
+                  type="button"
+                  class="settings-close"
+                  aria-label="ปิดเมนู Settings"
+                >
+                  <svg viewBox="0 0 24 24" aria-hidden="true">
+                    <path d="m6 6 12 12M18 6 6 18"></path>
+                  </svg>
+                </button>
+              </div>
+
+              <div class="settings-grid">
+                <a href="index.html" class="settings-card-link">
+                  <span class="settings-card-icon">
+                    <svg viewBox="0 0 24 24" aria-hidden="true">
+                      <path d="M4 5h16v15H4zM8 3v4M16 3v4M4 10h16"></path>
+                    </svg>
+                  </span>
+                  <span>
+                    <span class="settings-card-title">Booking</span>
+                    <span class="settings-card-description">
+                      จองห้องประชุมและตรวจสอบช่วงเวลาว่าง
+                    </span>
+                    <span class="settings-card-meta"></span>
+                  </span>
+                </a>
+
+                <a href="approve.html" class="settings-card-link">
+                  <span class="settings-card-icon">
+                    <svg viewBox="0 0 24 24" aria-hidden="true">
+                      <path d="M9 11 12 14 20 6"></path>
+                      <path d="M20 12v7H4V5h11"></path>
+                    </svg>
+                  </span>
+                  <span>
+                    <span class="settings-card-title">Approval</span>
+                    <span class="settings-card-description">
+                      อนุมัติ ปฏิเสธ และดูประวัติคำขอ
+                    </span>
+                    <span class="settings-card-meta"></span>
+                  </span>
+                </a>
+
+                <a href="dashboard.html" class="settings-card-link">
+                  <span class="settings-card-icon">
+                    <svg viewBox="0 0 24 24" aria-hidden="true">
+                      <path d="M4 13h6v7H4zM14 4h6v16h-6zM4 4h6v5H4z"></path>
+                    </svg>
+                  </span>
+                  <span>
+                    <span class="settings-card-title">Dashboard</span>
+                    <span class="settings-card-description">
+                      ดูสถิติ กราฟ และรายการจองทั้งหมด
+                    </span>
+                    <span class="settings-card-meta"></span>
+                  </span>
+                </a>
+
+                <a href="manage-rooms.html" class="settings-card-link active">
+                  <span class="settings-card-icon">
+                    <svg viewBox="0 0 24 24" aria-hidden="true">
+                      <path d="M4 5h16v14H4z"></path>
+                      <path d="M8 9h8M8 13h8M8 17h5"></path>
+                    </svg>
+                  </span>
+                  <span>
+                    <span class="settings-card-title">Manage Rooms</span>
+                    <span class="settings-card-description">
+                      เพิ่ม แก้ไข ปิดชั่วคราว และตั้งสถานะห้อง
+                    </span>
+                    <span class="settings-card-meta">
+                      <span class="settings-current-badge">CURRENT</span>
+                    </span>
+                  </span>
+                </a>
+              </div>
+
+              <div class="settings-menu-note">
+                <svg viewBox="0 0 24 24" aria-hidden="true">
+                  <circle cx="12" cy="12" r="9"></circle>
+                  <path d="M12 11v5M12 8h.01"></path>
+                </svg>
+                Manage Rooms เป็นหน้าล่าสุดสำหรับจัดการรายชื่อและสถานะห้องประชุม
+              </div>
+            </div>
+          </div>
+
+
+          <button id="themeToggle" type="button" class="nav-link" aria-label="สลับโหมด">
+            <span class="theme-moon" aria-hidden="true">
+              <svg class="icon" viewBox="0 0 24 24">
+                <path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8Z"></path>
+              </svg>
+            </span>
+            <span class="theme-sun" aria-hidden="true">
+              <svg class="icon" viewBox="0 0 24 24">
+                <circle cx="12" cy="12" r="4"></circle>
+                <path d="M12 2v2M12 20v2M4.93 4.93l1.42 1.42M17.66 17.66l1.41 1.41M2 12h2M20 12h2M4.93 19.07l1.42-1.42M17.66 6.34l1.41-1.41"></path>
+              </svg>
+            </span>
+            <span id="themeLabel">โหมดมืด</span>
+          </button>
+
+          <button id="logoutBtn" type="button" class="nav-link nav-link-danger">Logout</button>
+        </nav>
+      </div>
+    </div>
+  </header>
+
+  <main class="mx-auto max-w-7xl p-4 md:p-8">
+    <section class="glass card hero-card mb-6 p-6 md:p-7">
+      <p class="section-kicker">MEETING SPACES</p>
+      <h2 class="section-title mt-2">จัดการห้องประชุมและห้องอาหาร</h2>
+      <p class="section-subtitle mt-3 max-w-3xl">
+        แบ่งข้อมูลเป็นสองช่องชัดเจน ห้องประชุมสำหรับการจอง และห้องอาหารสำหรับบริการ F&B
+      </p>
+
+      <div class="mt-6 grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
+        <div class="metric-card metric-all p-4">
+          <div class="metric-label">รายการทั้งหมด</div>
+          <div id="totalCount" class="metric-value">0</div>
+          <div class="metric-caption">รวม Meeting Room และ Restaurant</div>
+        </div>
+
+        <div class="metric-card metric-active p-4">
+          <div class="metric-label">เปิดใช้งาน</div>
+          <div id="activeCount" class="metric-value">0</div>
+          <div class="metric-caption">เปิดให้จองตามปกติ</div>
+        </div>
+
+        <div class="metric-card metric-closed p-4">
+          <div class="metric-label">ปิดหรือซ่อน</div>
+          <div id="closedCount" class="metric-value">0</div>
+          <div class="metric-caption">ปิดชั่วคราวหรือซ่อน</div>
+        </div>
+
+        <div class="metric-card metric-maintenance p-4">
+          <div class="metric-label">ซ่อมบำรุง</div>
+          <div id="maintenanceCount" class="metric-value">0</div>
+          <div class="metric-caption">อยู่ระหว่างซ่อมบำรุง</div>
+        </div>
+      </div>
+    </section>
+
+    <div id="messageBox" class="message" role="status" aria-live="polite"></div>
+
+    <section class="glass card panel p-5 md:p-6 mb-6">
+      <div class="toolbar" style="grid-template-columns:minmax(260px,1fr) minmax(190px,.45fr) auto;">
+        <div>
+          <label for="searchInput">ค้นหาข้อมูล</label>
+          <input id="searchInput" class="input" type="search"
+            placeholder="ค้นหาจาก Code, ชื่อห้อง, สถานที่ หรือรายละเอียด" />
+        </div>
+        <div>
+          <label for="statusFilter">สถานะ</label>
+          <select id="statusFilter" class="select">
+            <option value="">ทุกสถานะ</option>
+            <option value="active">Active</option>
+            <option value="temporarily_closed">Temporarily Closed</option>
+            <option value="maintenance">Maintenance</option>
+            <option value="hidden">Hidden</option>
+            <option value="archived">Archived</option>
+          </select>
+        </div>
+        <div class="toolbar-action">
+          <button id="refreshRoomsBtn" type="button" class="button button-outline w-full">
+            <svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M20 6v5h-5"></path><path d="M4 18v-5h5"></path>
+              <path d="M18.5 9A7 7 0 0 0 6.3 6.3L4 9"></path>
+              <path d="M5.5 15A7 7 0 0 0 17.7 17.7L20 15"></path>
+            </svg>
+            รีเฟรชข้อมูล
+          </button>
+        </div>
+      </div>
+      <div class="panel-status-row" aria-live="polite">
+        <span id="resultCount">กำลังเตรียมข้อมูล...</span>
+        <span id="syncStatus" class="sync-indicator">ยังไม่ได้เชื่อมต่อข้อมูล</span>
+      </div>
+    </section>
+
+    <div class="management-sections">
+      <section class="glass card panel management-section meeting-section p-5 md:p-6">
+        <div class="management-section-head">
+          <div>
+            <p class="section-kicker">MEETING ROOM</p>
+            <h3 class="management-section-title mt-2">จัดการห้องประชุม</h3>
+            <p class="management-section-subtitle">ใช้สำหรับเลือกห้องในขั้นตอนการจอง ตรวจสอบความจุ และช่วงเวลาพร้อมใช้งาน</p>
+            <span id="meetingRoomResultCount" class="management-section-count">0 รายการ</span>
+          </div>
+          <button id="addMeetingRoomBtn" type="button" class="button button-primary section-add-button">
+            <svg class="icon" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"></path></svg>
+            เพิ่มห้องประชุม
+          </button>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead><tr>
+              <th>ลำดับ</th><th>ห้องประชุม</th><th>สถานที่ / อาคาร</th><th>ความจุ</th>
+              <th>เวลาใช้งาน</th><th>สถานะ</th><th>ช่วงปิด / เหตุผล</th><th>ผู้แก้ไขล่าสุด</th><th>จัดการ</th>
+            </tr></thead>
+            <tbody id="meetingRoomTableBody">
+              <tr><td colspan="9" class="empty-state">กำลังโหลดข้อมูลห้องประชุม...</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <section class="glass card panel management-section restaurant-section p-5 md:p-6">
+        <div class="management-section-head">
+          <div>
+            <p class="section-kicker">RESTAURANT</p>
+            <h3 class="management-section-title mt-2">จัดการห้องอาหาร</h3>
+            <p class="management-section-subtitle">ใช้สำหรับเลือกห้องอาหารในบริการ Coffee Break, Lunch และงาน F&amp;B ของการประชุม</p>
+            <span id="restaurantResultCount" class="management-section-count">0 รายการ</span>
+          </div>
+          <button id="addRestaurantBtn" type="button" class="button button-primary section-add-button">
+            <svg class="icon" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"></path></svg>
+            เพิ่มห้องอาหาร
+          </button>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead><tr>
+              <th>ลำดับ</th><th>ห้องอาหาร</th><th>สถานที่ / อาคาร</th>
+              <th>เวลาให้บริการ</th><th>สถานะ</th><th>ช่วงปิด / เหตุผล</th><th>ผู้แก้ไขล่าสุด</th><th>จัดการ</th>
+            </tr></thead>
+            <tbody id="restaurantTableBody">
+              <tr><td colspan="8" class="empty-state">กำลังโหลดข้อมูลห้องอาหาร...</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+    </div>
+  </main>
+
+  <div id="roomModal" class="modal" role="dialog" aria-modal="true" aria-labelledby="roomModalTitle">
+    <div class="modal-backdrop" data-close-room-modal></div>
+
+    <div class="modal-dialog">
+      <div class="modal-header">
+        <div>
+          <div id="roomModalKicker" class="section-kicker">MEETING ROOM CONFIGURATION</div>
+          <h3 id="roomModalTitle" class="modal-title mt-1">เพิ่มห้องประชุม / ห้องอาหาร</h3>
+        </div>
+
+        <button id="closeRoomModalBtn" type="button" class="button button-outline button-small">
+          ปิด
+        </button>
+      </div>
+
+      <form id="roomForm">
+        <div class="modal-body">
+          <input id="roomId" type="hidden" />
+
+          <div class="form-grid">
+            <div class="hidden">
+              <label for="roomType">ประเภทข้อมูล *</label>
+              <select id="roomType" class="select" required>
+                <option value="meeting_room">ห้องประชุม</option>
+                <option value="restaurant">ห้องอาหาร</option>
+              </select>
+            </div>
+
+            <div id="roomCodeWrap">
+              <label id="roomCodeLabel" for="roomCode">Code *</label>
+              <input
+                id="roomCode"
+                class="input"
+                type="text"
+                maxlength="60"
+                placeholder="เช่น Panyee"
+                required
+              />
+            </div>
+
+            <div id="roomNameWrap">
+              <label id="roomNameLabel" for="roomName">ชื่อห้อง *</label>
+              <input
+                id="roomName"
+                class="input"
+                type="text"
+                maxlength="120"
+                placeholder="เช่น Panyee Meeting Room หรือ Floating Market"
+                required
+              />
+            </div>
+
+            <div id="locationWrap">
+              <label id="locationLabel" for="location">สถานที่ / อาคาร</label>
+              <input
+                id="location"
+                class="input"
+                type="text"
+                maxlength="160"
+                placeholder="เช่น Lobby Building"
+              />
+            </div>
+
+            <div id="capacityWrap">
+              <label for="capacity">ความจุสูงสุด</label>
+              <input
+                id="capacity"
+                class="input"
+                type="number"
+                min="0"
+                max="5000"
+                value="0"
+              />
+            </div>
+
+            <div id="openTimeWrap">
+              <label id="openTimeLabel" for="openTime">เวลาเปิด</label>
+              <input
+                id="openTime"
+                class="input"
+                type="text"
+                inputmode="numeric"
+                autocomplete="off"
+                maxlength="5"
+                placeholder="HH:mm"
+                value="08:00"
+                aria-describedby="openTimeHelp"
+              />
+              <div id="openTimeHelp" class="field-help">รูปแบบเวลา 24 ชั่วโมง เช่น 08:00</div>
+            </div>
+
+            <div id="closeTimeWrap">
+              <label id="closeTimeLabel" for="closeTime">เวลาปิด</label>
+              <input
+                id="closeTime"
+                class="input"
+                type="text"
+                inputmode="numeric"
+                autocomplete="off"
+                maxlength="5"
+                placeholder="HH:mm"
+                value="22:00"
+                aria-describedby="closeTimeHelp"
+              />
+              <div id="closeTimeHelp" class="field-help">รูปแบบเวลา 24 ชั่วโมง เช่น 22:00</div>
+            </div>
+
+            <div>
+              <label for="displayOrder">ลำดับการแสดงผล</label>
+              <input
+                id="displayOrder"
+                class="input"
+                type="number"
+                min="0"
+                max="9999"
+                value="0"
+              />
+            </div>
+
+            <div>
+              <label for="roomStatus">สถานะ</label>
+              <select id="roomStatus" class="select">
+                <option value="active">Active — เปิดให้จอง</option>
+                <option value="temporarily_closed">Temporarily Closed — ปิดชั่วคราว</option>
+                <option value="maintenance">Maintenance — ซ่อมบำรุง</option>
+                <option value="hidden">Hidden — ซ่อนจากหน้าจอง</option>
+                <option value="archived">Archived — เก็บเข้าประวัติ</option>
+              </select>
+            </div>
+
+            <div id="layoutsWrap" class="form-full">
+              <label id="layoutsLabel" for="layouts">รูปแบบการจัดห้อง / รูปแบบบริการ</label>
+              <input
+                id="layouts"
+                class="input"
+                type="text"
+                placeholder="คั่นด้วยเครื่องหมายจุลภาค เช่น Classroom, Theatre, U-Shape"
+              />
+            </div>
+
+            <div id="descriptionWrap" class="form-full">
+              <label id="descriptionLabel" for="description">รายละเอียดห้อง</label>
+              <textarea
+                id="description"
+                class="textarea"
+                maxlength="1000"
+                placeholder="รายละเอียด อุปกรณ์ประจำห้อง หรือข้อมูลเพิ่มเติม"
+              ></textarea>
+            </div>
+
+            <div id="closureSection" class="closure-section">
+              <div class="form-grid">
+                <div>
+                  <label for="closedFrom">วันที่เริ่มปิด</label>
+                  <input
+                    id="closedFrom"
+                    class="input"
+                    type="text"
+                    inputmode="numeric"
+                    autocomplete="off"
+                    maxlength="10"
+                    placeholder="DD/MM/YYYY"
+                    aria-describedby="closedFromHelp"
+                  />
+                  <div id="closedFromHelp" class="field-help">วันที่ตามรูปแบบของระบบ: DD/MM/YYYY ค.ศ.</div>
+                </div>
+
+                <div>
+                  <label for="closedUntil">วันที่เปิดกลับ</label>
+                  <input
+                    id="closedUntil"
+                    class="input"
+                    type="text"
+                    inputmode="numeric"
+                    autocomplete="off"
+                    maxlength="10"
+                    placeholder="DD/MM/YYYY"
+                    aria-describedby="closedUntilHelp"
+                  />
+                  <div id="closedUntilHelp" class="field-help">วันที่ตามรูปแบบของระบบ: DD/MM/YYYY ค.ศ.</div>
+                </div>
+
+                <div class="form-full">
+                  <label for="closureReason">เหตุผลที่ปิด / ซ่อมบำรุง</label>
+                  <textarea
+                    id="closureReason"
+                    class="textarea"
+                    maxlength="500"
+                    placeholder="เช่น ปิดปรับปรุงระบบเสียง หรือซ่อมเครื่องปรับอากาศ"
+                  ></textarea>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="modal-footer">
+          <button id="cancelRoomBtn" type="button" class="button button-outline">
+            ยกเลิก
+          </button>
+          <button id="saveRoomBtn" type="submit" class="button button-primary">
+            บันทึกข้อมูล
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <div id="archiveModal" class="modal" role="dialog" aria-modal="true">
+    <div class="modal-backdrop" data-close-archive-modal></div>
+
+    <div class="modal-dialog" style="max-width: 520px">
+      <div class="modal-header">
+        <div>
+          <div class="section-kicker">ARCHIVE ROOM</div>
+          <h3 class="modal-title mt-1">ยืนยันการ Archive ห้อง</h3>
+        </div>
+      </div>
+
+      <div class="modal-body">
+        <p id="archiveText" class="section-subtitle">
+          ห้องที่ Archive จะไม่แสดงในหน้าจองใหม่ แต่ประวัติการจองเดิมยังคงอยู่
+        </p>
+      </div>
+
+      <div class="modal-footer">
+        <button id="cancelArchiveBtn" type="button" class="button button-outline">
+          ยกเลิก
+        </button>
+        <button id="confirmArchiveBtn" type="button" class="button button-red">
+          Archive ห้อง
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- =========================================================
+       04. APPLICATION SCRIPT
+       Supabase, theme, rooms, forms, modals and system menu.
+       ========================================================= -->
+  <script>
+
+
+/* ============================================================
+   01 — CONFIGURATION & SUPABASE
+   ============================================================ */
+const SUPABASE_URL = "https://ueuuvqyowhnuplnpsjvd.supabase.co";
+const SUPABASE_PUBLISHABLE_KEY = "sb_publishable_rOfgohkxsdFUf2XIqzd2fQ_aHbazL6e";
+
+/*
+  APP_CONFIG controls language, calendar, digits, date/time formats,
+  timezone, sorting and network behaviour. It never reads the
+  computer's locale or timezone.
+*/
+const APP_CONFIG = Object.freeze({
+  language: "th",
+  htmlLanguage: "th",
+  locale: "th-TH-u-ca-gregory-nu-latn",
+  timestampLocale: "en-GB-u-ca-gregory-nu-latn",
+  sortLocale: "th-TH-u-co-standard",
+  timeZone: "Asia/Bangkok",
+  datePattern: "DD/MM/YYYY",
+  timePattern: "HH:mm",
+  rpcTimeoutMs: 18000,
+  rpcRetries: 1,
+  searchDelayMs: 180,
+  messageDurationMs: 7000
+});
+
+document.documentElement.lang = APP_CONFIG.htmlLanguage;
+
+const roomCollator = new Intl.Collator(
+  APP_CONFIG.sortLocale,
+  {
+    usage: "sort",
+    sensitivity: "base",
+    numeric: true,
+    ignorePunctuation: true
+  }
+);
+
+const bangkokDateTimeFormatter = new Intl.DateTimeFormat(
+  APP_CONFIG.timestampLocale,
+  {
+    timeZone: APP_CONFIG.timeZone,
+    calendar: "gregory",
+    numberingSystem: "latn",
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+    hour: "2-digit",
+    minute: "2-digit",
+    hourCycle: "h23"
+  }
+);
+
+
+/* ============================================================
+   02 — NETWORK & ERROR HANDLING
+   ============================================================ */
+function sleep(milliseconds) {
+  return new Promise(resolve => {
+    window.setTimeout(resolve, milliseconds);
+  });
+}
+
+async function callSupabaseRpc(
+  functionName,
+  payload = {},
+  options = {}
+) {
+  const endpoint =
+    `${SUPABASE_URL}/rest/v1/rpc/${encodeURIComponent(functionName)}`;
+
+  const timeoutMs =
+    Number(options.timeoutMs) || APP_CONFIG.rpcTimeoutMs;
+
+  const maxRetries =
+    Number.isInteger(options.retries)
+      ? Math.max(0, options.retries)
+      : APP_CONFIG.rpcRetries;
+
+  let lastError = null;
+
+  for (let attempt = 0; attempt <= maxRetries; attempt += 1) {
+    const controller = new AbortController();
+    const timeoutId = window.setTimeout(
+      () => controller.abort(),
+      timeoutMs
+    );
+
+    try {
+      const response = await fetch(endpoint, {
+        method: "POST",
+        mode: "cors",
+        cache: "no-store",
+        credentials: "omit",
+        redirect: "error",
+        referrerPolicy: "no-referrer",
+        signal: controller.signal,
+        headers: {
+          "apikey": SUPABASE_PUBLISHABLE_KEY,
+          "Authorization": `Bearer ${SUPABASE_PUBLISHABLE_KEY}`,
+          "Content-Type": "application/json",
+          "Accept": "application/json"
+        },
+        body: JSON.stringify(payload)
+      });
+
+      const rawText = await response.text();
+      let data = null;
+
+      if (rawText) {
+        try {
+          data = JSON.parse(rawText);
+        } catch (_) {
+          data = rawText;
+        }
+      }
+
+      if (!response.ok) {
+        const error = new Error(
+          data?.message ||
+          data?.error_description ||
+          `Supabase RPC ล้มเหลว (HTTP ${response.status})`
+        );
+
+        error.status = response.status;
+        error.code =
+          data?.code ||
+          `HTTP_${response.status}`;
+        error.details = data?.details || "";
+        error.hint = data?.hint || "";
+        error.payload = data;
+
+        const canRetry =
+          attempt < maxRetries &&
+          [429, 502, 503, 504].includes(response.status);
+
+        if (canRetry) {
+          lastError = error;
+          await sleep(500 * (attempt + 1));
+          continue;
+        }
+
+        throw error;
+      }
+
+      return data;
+    } catch (caughtError) {
+      const isTimeout =
+        caughtError?.name === "AbortError";
+
+      const error = isTimeout
+        ? Object.assign(
+            new Error(
+              `Supabase ไม่ตอบกลับภายใน ${Math.round(timeoutMs / 1000)} วินาที`
+            ),
+            {
+              code: "REQUEST_TIMEOUT",
+              details: `RPC: ${functionName}`
+            }
+          )
+        : caughtError;
+
+      const canRetry =
+        attempt < maxRetries &&
+        (
+          isTimeout ||
+          !navigator.onLine ||
+          error?.code === "NETWORK_ERROR" ||
+          error instanceof TypeError
+        );
+
+      if (canRetry) {
+        lastError = error;
+        await sleep(500 * (attempt + 1));
+        continue;
+      }
+
+      if (
+        error instanceof TypeError &&
+        !error.code
+      ) {
+        error.message =
+          "เชื่อมต่อ Supabase ไม่ได้ กรุณาตรวจสอบ Internet, DNS, Firewall และ URL ของโปรเจกต์";
+        error.code = "NETWORK_ERROR";
+      }
+
+      throw error;
+    } finally {
+      window.clearTimeout(timeoutId);
+    }
+  }
+
+  throw lastError || new Error("เรียกใช้งาน Supabase ไม่สำเร็จ");
+}
+
+function formatRuntimeError(error, fallbackMessage) {
+  const code = String(error?.code || "");
+  const message = String(error?.message || "");
+  const details = String(error?.details || "");
+  const hint = String(error?.hint || "");
+
+  const isMissingRoomsRpc =
+    code === "PGRST202" ||
+    message.includes("get_backoffice_rooms") ||
+    details.includes("get_backoffice_rooms") ||
+    hint.includes("get_backoffice_rooms");
+
+  if (isMissingRoomsRpc) {
+    return [
+      "หน้า manage-rooms เปิดถูกต้องแล้ว",
+      "แต่ Supabase ยังไม่มีฟังก์ชัน public.get_backoffice_rooms(p_token)",
+      "กรุณารันไฟล์ meeting-venues-supabase-upgrade.sql ใน Supabase โปรเจกต์เดียวกับระบบนี้",
+      "จากนั้นรัน notify pgrst, 'reload schema'; แล้วกดรีเฟรชหน้าเว็บ"
+    ].join(" | ");
+  }
+
+  if (code === "REQUEST_TIMEOUT") {
+    return "Supabase ตอบกลับช้าเกินกำหนด กรุณาตรวจสอบ Internet, Firewall และสถานะโปรเจกต์";
+  }
+
+  if (code === "NETWORK_ERROR") {
+    return "เชื่อมต่อ Supabase ไม่ได้ กรุณาตรวจสอบ Internet, DNS, Firewall และ Supabase URL";
+  }
+
+  const parts = [
+    message || fallbackMessage || "เกิดข้อผิดพลาด"
+  ];
+
+  if (code) {
+    parts.push(`Code: ${code}`);
+  }
+
+  if (details) {
+    parts.push(`Details: ${details}`);
+  }
+
+  if (hint) {
+    parts.push(`Hint: ${hint}`);
+  }
+
+  return parts.join(" | ");
+}
+
+
+/* ============================================================
+   03 — THEME, DOM REFERENCES & APP STATE
+   ============================================================ */
+const THEME_STORAGE_KEY = "katathani_dashboard_theme";
+
+const el = {
+  currentUser: document.getElementById("currentUser"),
+  themeToggle: document.getElementById("themeToggle"),
+  themeLabel: document.getElementById("themeLabel"),
+  logoutBtn: document.getElementById("logoutBtn"),
+
+  totalCount: document.getElementById("totalCount"),
+  activeCount: document.getElementById("activeCount"),
+  closedCount: document.getElementById("closedCount"),
+  maintenanceCount: document.getElementById("maintenanceCount"),
+
+  messageBox: document.getElementById("messageBox"),
+  searchInput: document.getElementById("searchInput"),
+  statusFilter: document.getElementById("statusFilter"),
+  refreshRoomsBtn: document.getElementById("refreshRoomsBtn"),
+  addMeetingRoomBtn: document.getElementById("addMeetingRoomBtn"),
+  addRestaurantBtn: document.getElementById("addRestaurantBtn"),
+  meetingRoomTableBody: document.getElementById("meetingRoomTableBody"),
+  restaurantTableBody: document.getElementById("restaurantTableBody"),
+  meetingRoomResultCount: document.getElementById("meetingRoomResultCount"),
+  restaurantResultCount: document.getElementById("restaurantResultCount"),
+  resultCount: document.getElementById("resultCount"),
+  syncStatus: document.getElementById("syncStatus"),
+
+  roomModal: document.getElementById("roomModal"),
+  roomModalTitle: document.getElementById("roomModalTitle"),
+  roomModalKicker: document.getElementById("roomModalKicker"),
+  closeRoomModalBtn: document.getElementById("closeRoomModalBtn"),
+  cancelRoomBtn: document.getElementById("cancelRoomBtn"),
+  roomForm: document.getElementById("roomForm"),
+  saveRoomBtn: document.getElementById("saveRoomBtn"),
+
+  roomId: document.getElementById("roomId"),
+  roomType: document.getElementById("roomType"),
+  roomCode: document.getElementById("roomCode"),
+  roomCodeLabel: document.getElementById("roomCodeLabel"),
+  roomNameLabel: document.getElementById("roomNameLabel"),
+  locationLabel: document.getElementById("locationLabel"),
+  capacityWrap: document.getElementById("capacityWrap"),
+  openTimeLabel: document.getElementById("openTimeLabel"),
+  closeTimeLabel: document.getElementById("closeTimeLabel"),
+  layoutsLabel: document.getElementById("layoutsLabel"),
+  descriptionLabel: document.getElementById("descriptionLabel"),
+  roomName: document.getElementById("roomName"),
+  location: document.getElementById("location"),
+  capacity: document.getElementById("capacity"),
+  openTime: document.getElementById("openTime"),
+  closeTime: document.getElementById("closeTime"),
+  displayOrder: document.getElementById("displayOrder"),
+  roomStatus: document.getElementById("roomStatus"),
+  layouts: document.getElementById("layouts"),
+  description: document.getElementById("description"),
+  closureSection: document.getElementById("closureSection"),
+  closedFrom: document.getElementById("closedFrom"),
+  closedUntil: document.getElementById("closedUntil"),
+  closureReason: document.getElementById("closureReason"),
+
+  archiveModal: document.getElementById("archiveModal"),
+  archiveText: document.getElementById("archiveText"),
+  cancelArchiveBtn: document.getElementById("cancelArchiveBtn"),
+  confirmArchiveBtn: document.getElementById("confirmArchiveBtn")
+};
+
+let allRooms = [];
+let archiveTarget = null;
+let isLoadingRooms = false;
+let messageTimer = null;
+let formInitialSnapshot = "";
+let lastSyncAt = null;
+
+const VENUE_TYPE_LABELS = Object.freeze({
+  meeting_room: "ห้องประชุม",
+  restaurant: "ห้องอาหาร"
+});
+
+const STATUS_LABELS = Object.freeze({
+  active: "Active · เปิดใช้งาน",
+  temporarily_closed: "Temporarily Closed · ปิดชั่วคราว",
+  maintenance: "Maintenance · ซ่อมบำรุง",
+  hidden: "Hidden · ซ่อน",
+  archived: "Archived · เก็บประวัติ"
+});
+
+function escapeHtml(value) {
+  return String(value ?? "")
+    .replaceAll("&", "&amp;")
+    .replaceAll("<", "&lt;")
+    .replaceAll(">", "&gt;")
+    .replaceAll('"', "&quot;")
+    .replaceAll("'", "&#039;");
+}
+
+function getCurrentTheme() {
+  return document.documentElement.dataset.theme === "dark" ? "dark" : "light";
+}
+
+function updateThemeButton(theme) {
+  const isDark = theme === "dark";
+  el.themeLabel.textContent = isDark ? "โหมดสว่าง" : "โหมดมืด";
+  el.themeToggle.setAttribute("aria-pressed", String(isDark));
+}
+
+function applyTheme(theme, persist = true) {
+  const normalizedTheme = theme === "dark" ? "dark" : "light";
+  document.documentElement.dataset.theme = normalizedTheme;
+  updateThemeButton(normalizedTheme);
+
+  if (persist) {
+    try {
+      localStorage.setItem(THEME_STORAGE_KEY, normalizedTheme);
+    } catch (error) {
+      console.warn("Unable to save theme:", error);
+    }
+  }
+}
+
+function toggleTheme() {
+  applyTheme(getCurrentTheme() === "dark" ? "light" : "dark");
+}
+
+
+/* ============================================================
+   04 — SESSION & AUTHENTICATION
+   ============================================================ */
+function getBackofficeToken() {
+  return sessionStorage.getItem("backoffice_token") || "";
+}
+
+function getCurrentUser() {
+  return (
+    sessionStorage.getItem("approve_username") ||
+    sessionStorage.getItem("approve_department") ||
+    "Back Office"
+  );
+}
+
+function clearSession() {
+  sessionStorage.removeItem("approve_logged_in");
+  sessionStorage.removeItem("approve_username");
+  sessionStorage.removeItem("approve_department");
+  sessionStorage.removeItem("backoffice_token");
+  sessionStorage.removeItem("backoffice_expires_at");
+}
+
+function redirectToLogin() {
+  clearSession();
+  sessionStorage.setItem("login_destination", "manage-rooms.html");
+  const loginUrl = new URL("login.html", window.location.href);
+  loginUrl.searchParams.set("next", "manage-rooms.html");
+  window.location.replace(loginUrl.href);
+}
+
+async function logout() {
+  const token = getBackofficeToken();
+
+  try {
+    if (token) {
+      await callSupabaseRpc("backoffice_logout", {
+        p_token: token
+      });
+    }
+  } catch (error) {
+    console.warn("Logout error:", error);
+  } finally {
+    redirectToLogin();
+  }
+}
+
+
+/* ============================================================
+   05 — MESSAGES & GENERAL UI HELPERS
+   ============================================================ */
+function showMessage(
+  type,
+  text,
+  options = {}
+) {
+  window.clearTimeout(messageTimer);
+
+  el.messageBox.className = "message show";
+
+  if (type === "success") {
+    el.messageBox.classList.add("message-success");
+  } else if (type === "warning") {
+    el.messageBox.classList.add("message-warning");
+  } else if (type === "info") {
+    el.messageBox.classList.add("message-info");
+  } else {
+    el.messageBox.classList.add("message-error");
+  }
+
+  el.messageBox.textContent = text;
+
+  const duration =
+    options.persistent === true
+      ? 0
+      : Number(options.durationMs) ||
+        APP_CONFIG.messageDurationMs;
+
+  if (duration > 0) {
+    messageTimer = window.setTimeout(
+      clearMessage,
+      duration
+    );
+  }
+}
+
+function clearMessage() {
+  window.clearTimeout(messageTimer);
+  messageTimer = null;
+  el.messageBox.className = "message";
+  el.messageBox.textContent = "";
+}
+
+
+/* ============================================================
+   06 — DATE, TIME & FORMATTING HELPERS
+   ============================================================ */
+function pad2(value) {
+  return String(value).padStart(2, "0");
+}
+
+function parseIsoDateParts(value) {
+  const match = String(value || "").trim().match(
+    /^(\d{4})-(\d{2})-(\d{2})$/
+  );
+
+  if (!match) return null;
+
+  const year = Number(match[1]);
+  const month = Number(match[2]);
+  const day = Number(match[3]);
+
+  const date = new Date(
+    Date.UTC(year, month - 1, day)
+  );
+
+  const valid =
+    date.getUTCFullYear() === year &&
+    date.getUTCMonth() === month - 1 &&
+    date.getUTCDate() === day;
+
+  return valid
+    ? { year, month, day }
+    : null;
+}
+
+function formatIsoDateForInput(value) {
+  const parts = parseIsoDateParts(value);
+
+  if (!parts) return "";
+
+  return `${pad2(parts.day)}/${pad2(parts.month)}/${parts.year}`;
+}
+
+function parseDateInput(
+  value,
+  fieldLabel = "วันที่"
+) {
+  const raw = String(value || "")
+    .trim()
+    .replace(/[.\-]/g, "/");
+
+  if (!raw) return null;
+
+  const match = raw.match(
+    /^(\d{1,2})\/(\d{1,2})\/(\d{4})$/
+  );
+
+  if (!match) {
+    throw new Error(
+      `${fieldLabel} ต้องเป็นรูปแบบ ${APP_CONFIG.datePattern} เช่น 25/07/2026`
+    );
+  }
+
+  const day = Number(match[1]);
+  const month = Number(match[2]);
+  let year = Number(match[3]);
+
+  // Accept a Buddhist year but store Gregorian ISO.
+  if (year >= 2400 && year <= 2800) {
+    year -= 543;
+  }
+
+  const date = new Date(
+    Date.UTC(year, month - 1, day)
+  );
+
+  const valid =
+    year >= 1900 &&
+    year <= 2200 &&
+    date.getUTCFullYear() === year &&
+    date.getUTCMonth() === month - 1 &&
+    date.getUTCDate() === day;
+
+  if (!valid) {
+    throw new Error(
+      `${fieldLabel} ไม่ถูกต้อง`
+    );
+  }
+
+  return `${year}-${pad2(month)}-${pad2(day)}`;
+}
+
+function normalizeDateInput(
+  input,
+  fieldLabel
+) {
+  const value = input.value.trim();
+
+  if (!value) {
+    input.classList.remove("is-invalid");
+    return null;
+  }
+
+  try {
+    const isoDate = parseDateInput(
+      value,
+      fieldLabel
+    );
+
+    input.value =
+      formatIsoDateForInput(isoDate);
+
+    input.classList.remove("is-invalid");
+    return isoDate;
+  } catch (error) {
+    input.classList.add("is-invalid");
+    throw error;
+  }
+}
+
+function parseTimeInput(
+  value,
+  fieldLabel = "เวลา"
+) {
+  const raw = String(value || "")
+    .trim()
+    .replace(".", ":");
+
+  const match = raw.match(
+    /^(\d{1,2}):(\d{2})$/
+  );
+
+  if (!match) {
+    throw new Error(
+      `${fieldLabel} ต้องเป็นรูปแบบ ${APP_CONFIG.timePattern} เช่น 08:00`
+    );
+  }
+
+  const hour = Number(match[1]);
+  const minute = Number(match[2]);
+
+  if (
+    hour < 0 ||
+    hour > 23 ||
+    minute < 0 ||
+    minute > 59
+  ) {
+    throw new Error(
+      `${fieldLabel} ไม่ถูกต้อง`
+    );
+  }
+
+  return `${pad2(hour)}:${pad2(minute)}`;
+}
+
+function timeToMinutes(value) {
+  const [hour, minute] =
+    parseTimeInput(value).split(":").map(Number);
+
+  return hour * 60 + minute;
+}
+
+function normalizeTimeInput(
+  input,
+  fieldLabel
+) {
+  try {
+    const normalized =
+      parseTimeInput(
+        input.value,
+        fieldLabel
+      );
+
+    input.value = normalized;
+    input.classList.remove("is-invalid");
+    return normalized;
+  } catch (error) {
+    input.classList.add("is-invalid");
+    throw error;
+  }
+}
+
+function formatBangkokDateTime(value) {
+  if (!value) return "-";
+
+  const date = new Date(value);
+
+  if (Number.isNaN(date.getTime())) {
+    return String(value);
+  }
+
+  const parts = Object.fromEntries(
+    bangkokDateTimeFormatter
+      .formatToParts(date)
+      .filter(part => part.type !== "literal")
+      .map(part => [part.type, part.value])
+  );
+
+  return [
+    `${parts.day}/${parts.month}/${parts.year}`,
+    `${parts.hour}:${parts.minute}`
+  ].join(" ");
+}
+
+function formatInteger(value) {
+  const number = Number(value);
+
+  if (!Number.isFinite(number)) return "0";
+
+  return new Intl.NumberFormat(
+    APP_CONFIG.locale,
+    {
+      useGrouping: true,
+      maximumFractionDigits: 0
+    }
+  ).format(number);
+}
+
+function debounce(callback, delayMs) {
+  let timer = null;
+
+  return (...args) => {
+    window.clearTimeout(timer);
+    timer = window.setTimeout(
+      () => callback(...args),
+      delayMs
+    );
+  };
+}
+
+
+/* ============================================================
+   07 — SESSION VALIDATION & SYNC STATUS
+   ============================================================ */
+function getSessionExpiryTimestamp() {
+  const raw =
+    sessionStorage.getItem(
+      "backoffice_expires_at"
+    );
+
+  if (!raw) return null;
+
+  const numericValue = Number(raw);
+
+  if (Number.isFinite(numericValue)) {
+    return numericValue < 10_000_000_000
+      ? numericValue * 1000
+      : numericValue;
+  }
+
+  const parsed = Date.parse(raw);
+
+  return Number.isNaN(parsed)
+    ? null
+    : parsed;
+}
+
+function ensureSessionIsValid() {
+  const expiry =
+    getSessionExpiryTimestamp();
+
+  if (
+    expiry &&
+    Date.now() >= expiry
+  ) {
+    showMessage(
+      "warning",
+      "Session หมดอายุ ระบบกำลังกลับไปหน้า Login",
+      {
+        persistent: true
+      }
+    );
+
+    window.setTimeout(
+      redirectToLogin,
+      700
+    );
+
+    return false;
+  }
+
+  return true;
+}
+
+function setSyncStatus(
+  state,
+  text
+) {
+  el.syncStatus.className =
+    `sync-indicator is-${state}`;
+  el.syncStatus.textContent = text;
+}
+
+function updateResultCount(
+  visibleCount,
+  totalCount
+) {
+  el.resultCount.textContent =
+    `แสดง ${formatInteger(visibleCount)} จาก ${formatInteger(totalCount)} สถานที่`;
+}
+
+function setLoadingRow(message) {
+  const safeMessage = escapeHtml(message || "กำลังโหลดข้อมูล...");
+
+  if (el.meetingRoomTableBody) {
+    el.meetingRoomTableBody.innerHTML = `
+      <tr>
+        <td colspan="9" class="empty-state">${safeMessage}</td>
+      </tr>
+    `;
+  }
+
+  if (el.restaurantTableBody) {
+    el.restaurantTableBody.innerHTML = `
+      <tr>
+        <td colspan="9" class="empty-state">${safeMessage}</td>
+      </tr>
+    `;
+  }
+}
+
+function serializeRoomForm() {
+  return JSON.stringify({
+    roomId: el.roomId.value,
+    roomType: el.roomType.value,
+    roomCode: el.roomCode.value.trim(),
+    roomName: el.roomName.value.trim(),
+    location: el.location.value.trim(),
+    capacity: el.capacity.value,
+    openTime: el.openTime.value.trim(),
+    closeTime: el.closeTime.value.trim(),
+    displayOrder: el.displayOrder.value,
+    roomStatus: el.roomStatus.value,
+    layouts: el.layouts.value.trim(),
+    description: el.description.value.trim(),
+    closedFrom: el.closedFrom.value.trim(),
+    closedUntil: el.closedUntil.value.trim(),
+    closureReason: el.closureReason.value.trim()
+  });
+}
+
+function hasUnsavedFormChanges() {
+  return (
+    el.roomModal.classList.contains("show") &&
+    formInitialSnapshot &&
+    serializeRoomForm() !==
+      formInitialSnapshot
+  );
+}
+
+
+/* ============================================================
+   08 — ROOM DATA, FILTERING & TABLE RENDERING
+   ============================================================ */
+function normalizeRoom(row) {
+  return {
+    id: row?.id || "",
+    venue_type: VENUE_TYPE_LABELS[row?.venue_type] ? row.venue_type : "meeting_room",
+    room_code: row?.room_code || "",
+    room_name: row?.room_name || "",
+    location: row?.location || "",
+    capacity: Number(row?.capacity || 0),
+    open_time: (() => {
+      try {
+        return parseTimeInput(
+          String(row?.open_time || "08:00").slice(0, 5)
+        );
+      } catch (_) {
+        return "08:00";
+      }
+    })(),
+    close_time: (() => {
+      try {
+        return parseTimeInput(
+          String(row?.close_time || "22:00").slice(0, 5)
+        );
+      } catch (_) {
+        return "22:00";
+      }
+    })(),
+    layouts: Array.isArray(row?.layouts) ? row.layouts : [],
+    description: row?.description || "",
+    status: STATUS_LABELS[row?.status]
+      ? row.status
+      : "active",
+    closure_reason: row?.closure_reason || "",
+    closed_from: row?.closed_from || "",
+    closed_until: row?.closed_until || "",
+    display_order: Number(row?.display_order || 0),
+    updated_by: row?.updated_by || "",
+    updated_at: row?.updated_at || ""
+  };
+}
+
+function formatDate(value) {
+  return formatIsoDateForInput(value) || "-";
+}
+
+function formatDateTime(value) {
+  return formatBangkokDateTime(value);
+}
+
+function getStatusBadge(status) {
+  const normalized = STATUS_LABELS[status] ? status : "active";
+  return `
+    <span class="status-badge status-${escapeHtml(normalized)}">
+      ${escapeHtml(STATUS_LABELS[normalized])}
+    </span>
+  `;
+}
+
+function updateStats() {
+  const active = allRooms.filter(room => room.status === "active").length;
+  const closed = allRooms.filter(room =>
+    ["temporarily_closed", "hidden", "archived"].includes(room.status)
+  ).length;
+  const maintenance = allRooms.filter(room => room.status === "maintenance").length;
+
+  el.totalCount.textContent = allRooms.length;
+  el.activeCount.textContent = active;
+  el.closedCount.textContent = closed;
+  el.maintenanceCount.textContent = maintenance;
+}
+
+function getFilteredRooms() {
+  const keyword = el.searchInput.value.trim().toLowerCase();
+  const status = el.statusFilter.value;
+
+  return allRooms.filter(room => {
+    const text = [
+      room.room_code,
+      room.room_name,
+      room.location,
+      room.description,
+      room.closure_reason,
+      room.updated_by
+    ].join(" ").toLowerCase();
+
+    return (!keyword || text.includes(keyword)) &&
+      (!status || room.status === status);
+  });
+}
+
+function buildManagementActions(room) {
+  return `
+    <div class="action-row">
+      <button type="button" class="button button-blue button-small"
+        data-edit-room="${escapeHtml(room.id)}">Edit</button>
+      ${
+        room.status === "archived"
+          ? `<button type="button" class="button button-green button-small"
+               data-restore-room="${escapeHtml(room.id)}">Restore</button>`
+          : `<button type="button" class="button button-red button-small"
+               data-archive-room="${escapeHtml(room.id)}">Archive</button>`
+      }
+    </div>
+  `;
+}
+
+function buildManagementRow(room) {
+  const closureDates =
+    room.closed_from || room.closed_until
+      ? `${formatDate(room.closed_from)} — ${formatDate(room.closed_until)}`
+      : "-";
+
+  const closureText = room.closure_reason
+    ? `${closureDates}<div class="room-sub">${escapeHtml(room.closure_reason)}</div>`
+    : closureDates;
+
+  const layoutsText = room.layouts.length
+    ? room.layouts.join(", ")
+    : room.venue_type === "restaurant"
+      ? "ยังไม่ได้ระบุประเภทบริการ"
+      : "ยังไม่ได้ระบุรูปแบบห้อง";
+
+  const nameCell = `
+    <td>
+      <span class="room-code">${escapeHtml(room.room_code)}</span>
+      <div class="room-name mt-2">${escapeHtml(room.room_name)}</div>
+      <div class="room-sub">${escapeHtml(layoutsText)}</div>
+    </td>
+  `;
+
+  const commonEnd = `
+    <td>${getStatusBadge(room.status)}</td>
+    <td>${closureText}</td>
+    <td>
+      <div>${escapeHtml(room.updated_by || "-")}</div>
+      <div class="room-sub">${escapeHtml(formatDateTime(room.updated_at))}</div>
+    </td>
+    <td>${buildManagementActions(room)}</td>
+  `;
+
+  if (room.venue_type === "restaurant") {
+    return `
+      <tr>
+        <td class="font-black">${escapeHtml(String(room.display_order))}</td>
+        ${nameCell}
+        <td>${escapeHtml(room.location || "-")}</td>
+        <td>${escapeHtml(room.open_time)} - ${escapeHtml(room.close_time)}</td>
+        ${commonEnd}
+      </tr>
+    `;
+  }
+
+  return `
+    <tr>
+      <td class="font-black">${escapeHtml(String(room.display_order))}</td>
+      ${nameCell}
+      <td>${escapeHtml(room.location || "-")}</td>
+      <td>${escapeHtml(formatInteger(room.capacity || 0))}</td>
+      <td>${escapeHtml(room.open_time)} - ${escapeHtml(room.close_time)}</td>
+      ${commonEnd}
+    </tr>
+  `;
+}
+
+function renderVenueTable(items, tbody, emptyText, venueType) {
+  if (!items.length) {
+    const colspan = venueType === "restaurant" ? 8 : 9;
+    tbody.innerHTML = `<tr><td colspan="${colspan}" class="empty-state">${escapeHtml(emptyText)}</td></tr>`;
+    return;
+  }
+  tbody.innerHTML = items.map(buildManagementRow).join("");
+}
+
+function renderRooms() {
+  const filtered = getFilteredRooms();
+  const meetingRooms = filtered.filter(room => room.venue_type === "meeting_room");
+  const restaurants = filtered.filter(room => room.venue_type === "restaurant");
+
+  const allMeetingRooms = allRooms.filter(room => room.venue_type === "meeting_room");
+  const allRestaurants = allRooms.filter(room => room.venue_type === "restaurant");
+
+  renderVenueTable(meetingRooms, el.meetingRoomTableBody, "ไม่พบห้องประชุมตามคำค้นหาหรือสถานะที่เลือก", "meeting_room");
+  renderVenueTable(restaurants, el.restaurantTableBody, "ไม่พบห้องอาหารตามคำค้นหาหรือสถานะที่เลือก", "restaurant");
+
+  el.meetingRoomResultCount.textContent =
+    `แสดง ${formatInteger(meetingRooms.length)} จาก ${formatInteger(allMeetingRooms.length)} รายการ`;
+
+  el.restaurantResultCount.textContent =
+    `แสดง ${formatInteger(restaurants.length)} จาก ${formatInteger(allRestaurants.length)} รายการ`;
+
+  el.resultCount.textContent =
+    `ห้องประชุม ${formatInteger(meetingRooms.length)} รายการ · ห้องอาหาร ${formatInteger(restaurants.length)} รายการ`;
+}
+
+async function loadRooms(
+  options = {}
+) {
+  if (isLoadingRooms) return;
+
+  if (!ensureSessionIsValid()) return;
+
+  isLoadingRooms = true;
+  el.refreshRoomsBtn.disabled = true;
+  el.refreshRoomsBtn.classList.add("is-loading");
+  setSyncStatus(
+    "loading",
+    "กำลังโหลดข้อมูลจาก Supabase..."
+  );
+
+  if (options.clearExistingMessage !== false) {
+    clearMessage();
+  }
+
+  setLoadingRow(
+    "กำลังโหลดข้อมูลห้องประชุมและห้องอาหาร..."
+  );
+
+  const token = getBackofficeToken();
+
+  if (!token) {
+    redirectToLogin();
+    return;
+  }
+
+  try {
+    const [roomData, restaurantData] = await Promise.all([
+      callSupabaseRpc("get_backoffice_rooms", { p_token: token }),
+      callSupabaseRpc("get_backoffice_restaurants", { p_token: token })
+    ]);
+
+    const sessionError = [roomData, restaurantData].find(item =>
+      item?.code === "SESSION_EXPIRED" ||
+      item?.code === "INVALID_SESSION"
+    );
+
+    if (sessionError) {
+      redirectToLogin();
+      return;
+    }
+
+    if (!roomData?.success) {
+      const error = new Error(
+        roomData?.message ||
+        "โหลดข้อมูลห้องประชุมไม่สำเร็จ"
+      );
+      error.code = roomData?.code || "";
+      error.details = roomData?.detail || roomData?.details || "";
+      error.hint = roomData?.hint || "";
+      throw error;
+    }
+
+    if (!restaurantData?.success) {
+      const error = new Error(
+        restaurantData?.message ||
+        "โหลดข้อมูลห้องอาหารไม่สำเร็จ กรุณารันไฟล์ SQL Setup"
+      );
+      error.code = restaurantData?.code || "";
+      error.details = restaurantData?.detail || restaurantData?.details || "";
+      error.hint = restaurantData?.hint || "";
+      throw error;
+    }
+
+    const combinedVenues = [
+      ...(Array.isArray(roomData.data)
+        ? roomData.data.map(item => ({ ...item, venue_type: "meeting_room" }))
+        : []),
+      ...(Array.isArray(restaurantData.data)
+        ? restaurantData.data.map(item => ({ ...item, venue_type: "restaurant" }))
+        : [])
+    ];
+
+    allRooms = combinedVenues
+      .map(normalizeRoom)
+      .sort(
+        (a, b) =>
+          a.display_order -
+            b.display_order ||
+          roomCollator.compare(
+            a.room_name,
+            b.room_name
+          )
+      );
+
+    lastSyncAt = new Date();
+
+    updateStats();
+    renderRooms();
+
+    setSyncStatus(
+      "success",
+      `อัปเดตล่าสุด ${formatBangkokDateTime(lastSyncAt.toISOString())}`
+    );
+  } catch (error) {
+    console.error(
+      "Load rooms error:",
+      error
+    );
+
+    allRooms = [];
+    updateStats();
+    updateResultCount(0, 0);
+
+    if (el.meetingRoomResultCount) {
+      el.meetingRoomResultCount.textContent = "0 รายการ";
+    }
+
+    if (el.restaurantResultCount) {
+      el.restaurantResultCount.textContent = "0 รายการ";
+    }
+
+    setLoadingRow(
+      "โหลดข้อมูลห้องประชุมและห้องอาหารไม่สำเร็จ"
+    );
+    setSyncStatus(
+      "error",
+      "เชื่อมต่อข้อมูลไม่สำเร็จ"
+    );
+
+    showMessage(
+      "error",
+      formatRuntimeError(
+        error,
+        "เชื่อมต่อ Supabase ไม่สำเร็จ"
+      ),
+      {
+        persistent: true
+      }
+    );
+  } finally {
+    isLoadingRooms = false;
+    el.refreshRoomsBtn.disabled = false;
+    el.refreshRoomsBtn.classList.remove(
+      "is-loading"
+    );
+  }
+}
+
+
+/* ============================================================
+   10 — ROOM FORM & MODAL MANAGEMENT
+   ============================================================ */
+function resetForm(venueType = "meeting_room") {
+  el.roomForm.reset();
+  el.roomId.value = "";
+  el.roomType.value = venueType === "restaurant" ? "restaurant" : "meeting_room";
+  el.capacity.value = "0";
+  el.openTime.value = "08:00";
+  el.closeTime.value = "22:00";
+  el.displayOrder.value = String(
+    allRooms.reduce(
+      (max, room) => Math.max(max, room.display_order),
+      0
+    ) + 10
+  );
+  el.roomStatus.value = "active";
+  el.closedFrom.value = "";
+  el.closedUntil.value = "";
+  el.closureReason.value = "";
+  el.closureSection.classList.remove("show");
+
+  document
+    .querySelectorAll(
+      "#roomForm .is-invalid"
+    )
+    .forEach(item => {
+      item.classList.remove(
+        "is-invalid"
+      );
+    });
+}
+
+function applyVenueTypeDefaults() {
+  const isRestaurant = el.roomType.value === "restaurant";
+
+  el.capacityWrap.classList.toggle("hidden", isRestaurant);
+
+  if (isRestaurant) {
+    el.capacity.value = "0";
+    el.roomCodeLabel.textContent = "Restaurant Code *";
+    el.roomNameLabel.textContent = "ชื่อห้องอาหาร *";
+    el.locationLabel.textContent = "โรงแรม / สถานที่";
+    el.openTimeLabel.textContent = "เวลาเริ่มให้บริการ";
+    el.closeTimeLabel.textContent = "เวลาสิ้นสุดการให้บริการ";
+    el.layoutsLabel.textContent = "ประเภทบริการอาหาร";
+    el.descriptionLabel.textContent = "รายละเอียดสำหรับ F&B";
+
+    el.roomCode.placeholder = "เช่น FloatingMarket";
+    el.roomName.placeholder = "เช่น Floating Market";
+    el.location.placeholder = "เช่น The Sands Khaolak";
+    el.layouts.placeholder = "เช่น Coffee Break, Lunch, Dinner, Buffet";
+    el.description.placeholder =
+      "เช่น ห้องอาหารสำหรับ Lunch, จุดรับ Coffee Break หรือข้อกำหนดเพิ่มเติม";
+  } else {
+    el.roomCodeLabel.textContent = "Meeting Room Code *";
+    el.roomNameLabel.textContent = "ชื่อห้องประชุม *";
+    el.locationLabel.textContent = "สถานที่ / อาคาร";
+    el.openTimeLabel.textContent = "เวลาเปิดให้จอง";
+    el.closeTimeLabel.textContent = "เวลาปิดรับจอง";
+    el.layoutsLabel.textContent = "รูปแบบการจัดห้อง";
+    el.descriptionLabel.textContent = "รายละเอียดห้องประชุม";
+
+    el.roomCode.placeholder = "เช่น Panyee";
+    el.roomName.placeholder = "เช่น Panyee Meeting Room";
+    el.location.placeholder = "เช่น Lobby Building";
+    el.layouts.placeholder = "เช่น Theater, Classroom, U-Shape";
+    el.description.placeholder =
+      "รายละเอียด อุปกรณ์ประจำห้อง หรือข้อมูลเพิ่มเติม";
+  }
+}
+
+function openAddModal(venueType = "meeting_room") {
+  resetForm(venueType);
+  el.roomModalTitle.textContent =
+    el.roomType.value === "restaurant" ? "เพิ่มห้องอาหาร" : "เพิ่มห้องประชุม";
+  el.roomModalKicker.textContent =
+    el.roomType.value === "restaurant"
+      ? "F&B RESTAURANT CONFIGURATION"
+      : "MEETING ROOM CONFIGURATION";
+  applyVenueTypeDefaults();
+  el.roomModal.classList.add("show");
+  formInitialSnapshot =
+    serializeRoomForm();
+  setTimeout(
+    () => el.roomCode.focus(),
+    50
+  );
+}
+
+function openEditModal(roomId) {
+  const room = allRooms.find(item => item.id === roomId);
+  if (!room) return;
+
+  resetForm();
+  el.roomModalTitle.textContent =
+    room.venue_type === "restaurant"
+      ? `แก้ไขห้องอาหาร ${room.room_name}`
+      : `แก้ไขห้องประชุม ${room.room_name}`;
+  el.roomModalKicker.textContent =
+    room.venue_type === "restaurant"
+      ? "F&B RESTAURANT CONFIGURATION"
+      : "MEETING ROOM CONFIGURATION";
+
+  el.roomId.value = room.id;
+  el.roomType.value = room.venue_type;
+  el.roomCode.value = room.room_code;
+  el.roomName.value = room.room_name;
+  el.location.value = room.location;
+  el.capacity.value = String(room.capacity);
+  el.openTime.value = room.open_time;
+  el.closeTime.value = room.close_time;
+  el.displayOrder.value = String(room.display_order);
+  el.roomStatus.value = room.status;
+  el.layouts.value = room.layouts.join(", ");
+  el.description.value = room.description;
+  el.closedFrom.value =
+    formatIsoDateForInput(
+      room.closed_from
+    );
+  el.closedUntil.value =
+    formatIsoDateForInput(
+      room.closed_until
+    );
+  el.closureReason.value =
+    room.closure_reason;
+
+  updateClosureSection();
+  applyVenueTypeDefaults();
+  el.roomModal.classList.add("show");
+  formInitialSnapshot =
+    serializeRoomForm();
+}
+
+function closeRoomModal(
+  force = false
+) {
+  if (
+    !force &&
+    hasUnsavedFormChanges() &&
+    !window.confirm(
+      "มีข้อมูลที่ยังไม่ได้บันทึก ต้องการปิดหน้าต่างนี้หรือไม่"
+    )
+  ) {
+    return false;
+  }
+
+  el.roomModal.classList.remove("show");
+  formInitialSnapshot = "";
+  return true;
+}
+
+function updateClosureSection() {
+  const show = ["temporarily_closed", "maintenance"].includes(
+    el.roomStatus.value
+  );
+  el.closureSection.classList.toggle(
+    "show",
+    show
+  );
+
+  el.closedFrom.disabled = !show;
+  el.closedUntil.disabled = !show;
+  el.closureReason.disabled = !show;
+
+  if (!show) {
+    el.closedFrom.classList.remove(
+      "is-invalid"
+    );
+    el.closedUntil.classList.remove(
+      "is-invalid"
+    );
+    el.closureReason.classList.remove(
+      "is-invalid"
+    );
+  }
+}
+
+function validateRoomForm() {
+  document
+    .querySelectorAll(
+      "#roomForm .is-invalid"
+    )
+    .forEach(item => {
+      item.classList.remove(
+        "is-invalid"
+      );
+    });
+
+  const roomCode =
+    el.roomCode.value.trim();
+
+  const roomName =
+    el.roomName.value.trim();
+
+  if (!roomCode) {
+    el.roomCode.classList.add(
+      "is-invalid"
+    );
+    throw new Error(
+      "กรุณาระบุ Code"
+    );
+  }
+
+  if (!roomName) {
+    el.roomName.classList.add(
+      "is-invalid"
+    );
+    throw new Error(
+      "กรุณาระบุชื่อห้อง"
+    );
+  }
+
+  if (
+    !/^[A-Za-z0-9_-]+$/.test(
+      roomCode
+    )
+  ) {
+    el.roomCode.classList.add(
+      "is-invalid"
+    );
+    throw new Error(
+      "Code ใช้ได้เฉพาะตัวอักษรภาษาอังกฤษ ตัวเลข _ และ -"
+    );
+  }
+
+  const isRestaurant = el.roomType.value === "restaurant";
+  const capacity = isRestaurant
+    ? 0
+    : Number(el.capacity.value || 0);
+
+  if (
+    !isRestaurant &&
+    (
+      !Number.isInteger(capacity) ||
+      capacity < 0 ||
+      capacity > 5000
+    )
+  ) {
+    el.capacity.classList.add(
+      "is-invalid"
+    );
+    throw new Error(
+      "ความจุต้องเป็นจำนวนเต็มระหว่าง 0–5,000"
+    );
+  }
+
+  const displayOrder =
+    Number(el.displayOrder.value || 0);
+
+  if (
+    !Number.isInteger(displayOrder) ||
+    displayOrder < 0 ||
+    displayOrder > 9999
+  ) {
+    el.displayOrder.classList.add(
+      "is-invalid"
+    );
+    throw new Error(
+      "ลำดับการแสดงผลต้องเป็นจำนวนเต็มระหว่าง 0–9,999"
+    );
+  }
+
+  const openTime =
+    normalizeTimeInput(
+      el.openTime,
+      "เวลาเปิด"
+    );
+
+  const closeTime =
+    normalizeTimeInput(
+      el.closeTime,
+      "เวลาปิด"
+    );
+
+  if (
+    timeToMinutes(openTime) >=
+    timeToMinutes(closeTime)
+  ) {
+    el.openTime.classList.add(
+      "is-invalid"
+    );
+    el.closeTime.classList.add(
+      "is-invalid"
+    );
+    throw new Error(
+      "เวลาปิดต้องมากกว่าเวลาเปิด"
+    );
+  }
+
+  const needsClosureData =
+    [
+      "temporarily_closed",
+      "maintenance"
+    ].includes(
+      el.roomStatus.value
+    );
+
+  let closedFrom = null;
+  let closedUntil = null;
+  let closureReason = "";
+
+  if (needsClosureData) {
+    const hasClosedFrom =
+      Boolean(
+        el.closedFrom.value.trim()
+      );
+
+    const hasClosedUntil =
+      Boolean(
+        el.closedUntil.value.trim()
+      );
+
+    if (
+      hasClosedFrom !==
+      hasClosedUntil
+    ) {
+      el.closedFrom.classList.add(
+        "is-invalid"
+      );
+      el.closedUntil.classList.add(
+        "is-invalid"
+      );
+      throw new Error(
+        "กรุณาระบุวันที่เริ่มปิดและวันที่เปิดกลับให้ครบทั้งสองช่อง"
+      );
+    }
+
+    if (
+      hasClosedFrom &&
+      hasClosedUntil
+    ) {
+      closedFrom =
+        normalizeDateInput(
+          el.closedFrom,
+          "วันที่เริ่มปิด"
+        );
+
+      closedUntil =
+        normalizeDateInput(
+          el.closedUntil,
+          "วันที่เปิดกลับ"
+        );
+
+      if (closedFrom > closedUntil) {
+        el.closedFrom.classList.add(
+          "is-invalid"
+        );
+        el.closedUntil.classList.add(
+          "is-invalid"
+        );
+        throw new Error(
+          "วันที่เปิดกลับต้องไม่อยู่ก่อนวันที่เริ่มปิด"
+        );
+      }
+    }
+
+    closureReason =
+      el.closureReason.value.trim();
+
+    if (!closureReason) {
+      el.closureReason.classList.add(
+        "is-invalid"
+      );
+      throw new Error(
+        "กรุณาระบุเหตุผลที่ปิดห้องหรือซ่อมบำรุง"
+      );
+    }
+  }
+
+  return {
+    roomCode,
+    roomName,
+    capacity,
+    displayOrder,
+    openTime,
+    closeTime,
+    closedFrom,
+    closedUntil,
+    closureReason
+  };
+}
+
+
+/* ============================================================
+   11 — SAVE, ARCHIVE & RESTORE ACTIONS
+   ============================================================ */
+async function saveRoom(event) {
+  event.preventDefault();
+  clearMessage();
+
+  try {
+    if (!ensureSessionIsValid()) {
+      return;
+    }
+
+    const validated =
+      validateRoomForm();
+
+    const token = getBackofficeToken();
+    if (!token) {
+      redirectToLogin();
+      return;
+    }
+
+    el.saveRoomBtn.disabled = true;
+    el.saveRoomBtn.textContent = "กำลังบันทึก...";
+
+    const layouts = el.layouts.value
+      .split(",")
+      .map(item => item.trim())
+      .filter(Boolean);
+
+    const commonPayload = {
+      p_token: token,
+      p_id: el.roomId.value || null,
+      p_room_code: validated.roomCode,
+      p_room_name: validated.roomName,
+      p_location: el.location.value.trim(),
+      p_capacity: validated.capacity,
+      p_open_time: validated.openTime,
+      p_close_time: validated.closeTime,
+      p_layouts: layouts,
+      p_description: el.description.value.trim(),
+      p_status: el.roomStatus.value,
+      p_closure_reason: validated.closureReason,
+      p_closed_from: validated.closedFrom,
+      p_closed_until: validated.closedUntil,
+      p_display_order: validated.displayOrder,
+      p_updated_by: getCurrentUser()
+    };
+
+    const isRestaurant = el.roomType.value === "restaurant";
+    const data = await callSupabaseRpc(
+      isRestaurant ? "save_backoffice_restaurant" : "save_backoffice_room",
+      commonPayload
+    );
+
+    if (data?.code === "SESSION_EXPIRED") {
+      redirectToLogin();
+      return;
+    }
+
+    if (!data?.success) {
+      throw new Error(data?.message || "บันทึกข้อมูลห้องไม่สำเร็จ");
+    }
+
+    formInitialSnapshot =
+      serializeRoomForm();
+    closeRoomModal(true);
+    showMessage(
+      "success",
+      el.roomType.value === "restaurant" ? "บันทึกข้อมูลห้องอาหารเรียบร้อยแล้ว" : "บันทึกข้อมูลห้องประชุมเรียบร้อยแล้ว"
+    );
+    await loadRooms({
+      clearExistingMessage: false
+    });
+  } catch (error) {
+    console.error("Save room error:", error);
+    showMessage(
+      "error",
+      formatRuntimeError(error, "บันทึกข้อมูลไม่สำเร็จ")
+    );
+  } finally {
+    el.saveRoomBtn.disabled = false;
+    el.saveRoomBtn.textContent = "บันทึกข้อมูล";
+  }
+}
+
+function openArchiveModal(roomId) {
+  const room = allRooms.find(item => item.id === roomId);
+  if (!room) return;
+
+  archiveTarget = room;
+  el.archiveText.textContent =
+    `ต้องการ Archive ${VENUE_TYPE_LABELS[room.venue_type] || "สถานที่"} "${room.room_name}" ใช่หรือไม่ รายการจะไม่แสดงในหน้าจองใหม่ แต่ประวัติเดิมยังคงอยู่`;
+  el.archiveModal.classList.add("show");
+}
+
+function closeArchiveModal() {
+  archiveTarget = null;
+  el.archiveModal.classList.remove("show");
+}
+
+async function archiveRoom() {
+  if (!archiveTarget) return;
+
+  clearMessage();
+
+  try {
+    if (!ensureSessionIsValid()) {
+      return;
+    }
+
+    const token = getBackofficeToken();
+    if (!token) {
+      redirectToLogin();
+      return;
+    }
+
+    el.confirmArchiveBtn.disabled = true;
+    el.confirmArchiveBtn.textContent = "กำลัง Archive...";
+
+    const data = await callSupabaseRpc(
+      archiveTarget.venue_type === "restaurant"
+        ? "archive_backoffice_restaurant"
+        : "archive_backoffice_room",
+      {
+        p_token: token,
+        p_id: archiveTarget.id,
+        p_updated_by: getCurrentUser()
+      }
+    );
+
+    if (data?.code === "SESSION_EXPIRED") {
+      redirectToLogin();
+      return;
+    }
+
+    if (!data?.success) {
+      throw new Error(data?.message || "Archive ห้องไม่สำเร็จ");
+    }
+
+    closeArchiveModal();
+    showMessage(
+      "success",
+      archiveTarget?.venue_type === "restaurant" ? "Archive ห้องอาหารเรียบร้อยแล้ว" : "Archive ห้องประชุมเรียบร้อยแล้ว"
+    );
+    await loadRooms({
+      clearExistingMessage: false
+    });
+  } catch (error) {
+    console.error("Archive room error:", error);
+    showMessage(
+      "error",
+      formatRuntimeError(error, "Archive ห้องไม่สำเร็จ")
+    );
+  } finally {
+    el.confirmArchiveBtn.disabled = false;
+    el.confirmArchiveBtn.textContent = "Archive ห้อง";
+  }
+}
+
+async function restoreRoom(roomId) {
+  const room = allRooms.find(item => item.id === roomId);
+  if (!room) return;
+
+  openEditModal(roomId);
+  el.roomStatus.value = "active";
+  updateClosureSection();
+  showMessage(
+    "warning",
+    `เปลี่ยนสถานะ ${room.room_name} เป็น Active แล้ว กดบันทึกเพื่อยืนยัน`
+  );
+}
+
+
+/* ============================================================
+   12 — EVENT BINDINGS & APPLICATION STARTUP
+   ============================================================ */
+el.currentUser.textContent = getCurrentUser();
+
+el.themeToggle.addEventListener("click", toggleTheme);
+el.logoutBtn.addEventListener("click", logout);
+el.refreshRoomsBtn.addEventListener(
+  "click",
+  () => loadRooms()
+);
+
+el.addMeetingRoomBtn.addEventListener("click", () => openAddModal("meeting_room"));
+el.addRestaurantBtn.addEventListener("click", () => openAddModal("restaurant"));
+
+el.searchInput.addEventListener(
+  "input",
+  debounce(
+    renderRooms,
+    APP_CONFIG.searchDelayMs
+  )
+);
+
+el.statusFilter.addEventListener(
+  "change",
+  renderRooms
+);
+
+el.openTime.addEventListener(
+  "blur",
+  () => {
+    try {
+      normalizeTimeInput(
+        el.openTime,
+        "เวลาเปิด"
+      );
+    } catch (_) {}
+  }
+);
+
+el.closeTime.addEventListener(
+  "blur",
+  () => {
+    try {
+      normalizeTimeInput(
+        el.closeTime,
+        "เวลาปิด"
+      );
+    } catch (_) {}
+  }
+);
+
+el.closedFrom.addEventListener(
+  "blur",
+  () => {
+    try {
+      normalizeDateInput(
+        el.closedFrom,
+        "วันที่เริ่มปิด"
+      );
+    } catch (_) {}
+  }
+);
+
+el.closedUntil.addEventListener(
+  "blur",
+  () => {
+    try {
+      normalizeDateInput(
+        el.closedUntil,
+        "วันที่เปิดกลับ"
+      );
+    } catch (_) {}
+  }
+);
+
+el.closeRoomModalBtn.addEventListener(
+  "click",
+  () => closeRoomModal()
+);
+
+el.cancelRoomBtn.addEventListener(
+  "click",
+  () => closeRoomModal()
+);
+el.roomForm.addEventListener("submit", saveRoom);
+el.roomType.addEventListener("change", applyVenueTypeDefaults);
+el.roomStatus.addEventListener("change", updateClosureSection);
+
+el.cancelArchiveBtn.addEventListener("click", closeArchiveModal);
+el.confirmArchiveBtn.addEventListener("click", archiveRoom);
+
+document
+  .querySelectorAll(
+    "[data-close-room-modal]"
+  )
+  .forEach(item => {
+    item.addEventListener(
+      "click",
+      () => closeRoomModal()
+    );
+  });
+
+document.querySelectorAll("[data-close-archive-modal]").forEach(item => {
+  item.addEventListener("click", closeArchiveModal);
+});
+
+function handleManagementTableClick(event) {
+  const editButton = event.target.closest("[data-edit-room]");
+  if (editButton) {
+    openEditModal(editButton.dataset.editRoom);
+    return;
+  }
+
+  const archiveButton = event.target.closest("[data-archive-room]");
+  if (archiveButton) {
+    openArchiveModal(archiveButton.dataset.archiveRoom);
+    return;
+  }
+
+  const restoreButton = event.target.closest("[data-restore-room]");
+  if (restoreButton) {
+    restoreRoom(restoreButton.dataset.restoreRoom);
+  }
+}
+
+el.meetingRoomTableBody.addEventListener(
+  "click",
+  handleManagementTableClick
+);
+
+el.restaurantTableBody.addEventListener(
+  "click",
+  handleManagementTableClick
+);
+
+document.addEventListener(
+  "keydown",
+  event => {
+    if (event.key !== "Escape") {
+      return;
+    }
+
+    if (
+      el.archiveModal.classList.contains(
+        "show"
+      )
+    ) {
+      closeArchiveModal();
+      return;
+    }
+
+    closeRoomModal();
+  }
+);
+
+window.addEventListener(
+  "offline",
+  () => {
+    setSyncStatus(
+      "error",
+      "ออฟไลน์ — ไม่สามารถเชื่อมต่อ Supabase"
+    );
+
+    showMessage(
+      "warning",
+      "เครื่องนี้ออฟไลน์ ระบบจะยังไม่สามารถโหลดหรือบันทึกข้อมูลได้",
+      {
+        persistent: true
+      }
+    );
+  }
+);
+
+window.addEventListener(
+  "online",
+  () => {
+    showMessage(
+      "info",
+      "กลับมาออนไลน์แล้ว กำลังรีเฟรชข้อมูล"
+    );
+
+    loadRooms({
+      clearExistingMessage: false
+    });
+  }
+);
+
+window.setInterval(
+  ensureSessionIsValid,
+  30000
+);
+
+updateThemeButton(
+  getCurrentTheme()
+);
+
+updateClosureSection();
+updateResultCount(0, 0);
+loadRooms();
+window.addEventListener(
+  "beforeunload",
+  event => {
+    if (!hasUnsavedFormChanges()) {
+      return;
+    }
+
+    event.preventDefault();
+    event.returnValue = "";
+  }
+);
+
+
+/* ============================================================
+   13 — FLOATING SYSTEM MENU
+   ============================================================ */
+(() => {
+  const wrap = document.querySelector(".settings-menu-wrap");
+  const button = document.getElementById("settingsMenuButton");
+  const menu = document.getElementById("settingsMenu");
+  const closeButton = document.getElementById("settingsMenuClose");
+
+  if (!wrap || !button || !menu) return;
+
+  const overlay = document.createElement("div");
+  overlay.className = "settings-menu-overlay";
+  overlay.hidden = true;
+  overlay.setAttribute("aria-hidden", "true");
+  document.body.appendChild(overlay);
+
+  // Move menu outside the sticky header stacking context.
+  document.body.appendChild(menu);
+
+  function isOpen() {
+    return !menu.hidden;
+  }
+
+  function positionMenu() {
+    if (!isOpen()) return;
+
+    const viewportPadding = 16;
+    const gap = 12;
+    const buttonRect = button.getBoundingClientRect();
+
+    if (window.innerWidth <= 640) {
+      menu.style.top = "5.2rem";
+      menu.style.left = "1rem";
+      menu.style.right = "1rem";
+      menu.style.width = "auto";
+      return;
+    }
+
+    menu.style.width =
+      `${Math.min(430, window.innerWidth - 32)}px`;
+    menu.style.left = "auto";
+    menu.style.right = "auto";
+
+    const menuWidth =
+      menu.offsetWidth ||
+      Math.min(430, window.innerWidth - 32);
+
+    const menuHeight = menu.offsetHeight || 430;
+
+    let left = buttonRect.right - menuWidth;
+
+    left = Math.max(
+      viewportPadding,
+      Math.min(
+        left,
+        window.innerWidth - menuWidth - viewportPadding
+      )
+    );
+
+    let top = buttonRect.bottom + gap;
+
+    if (top + menuHeight > window.innerHeight - viewportPadding) {
+      const aboveTop = buttonRect.top - menuHeight - gap;
+
+      top =
+        aboveTop >= viewportPadding
+          ? aboveTop
+          : Math.max(
+              viewportPadding,
+              window.innerHeight -
+                menuHeight -
+                viewportPadding
+            );
+    }
+
+    const buttonCenter =
+      buttonRect.left + buttonRect.width / 2;
+
+    const arrowRight = Math.max(
+      18,
+      Math.min(
+        menuWidth - 28,
+        menuWidth - (buttonCenter - left) - 7
+      )
+    );
+
+    menu.style.left = `${Math.round(left)}px`;
+    menu.style.top = `${Math.round(top)}px`;
+    menu.style.right = "auto";
+    menu.style.setProperty(
+      "--settings-arrow-right",
+      `${Math.round(arrowRight)}px`
+    );
+  }
+
+  function setOpen(open, focusMenu = false) {
+    button.setAttribute("aria-expanded", String(open));
+    menu.hidden = !open;
+    overlay.hidden = !open;
+
+    if (open) {
+      window.requestAnimationFrame(() => {
+        positionMenu();
+
+        if (focusMenu) {
+          const activeLink =
+            menu.querySelector(".settings-card-link.active") ||
+            menu.querySelector(".settings-card-link");
+
+          activeLink?.focus();
+        }
+      });
+    }
+  }
+
+  button.addEventListener("click", event => {
+    event.stopPropagation();
+    setOpen(!isOpen(), true);
+  });
+
+  closeButton?.addEventListener("click", () => {
+    setOpen(false);
+    button.focus();
+  });
+
+  overlay.addEventListener("click", () => {
+    setOpen(false);
+  });
+
+  menu.addEventListener("click", event => {
+    event.stopPropagation();
+  });
+
+  window.addEventListener("resize", positionMenu);
+  window.addEventListener("scroll", positionMenu, {
+    passive: true
+  });
+
+  document.addEventListener("keydown", event => {
+    if (event.key === "Escape" && isOpen()) {
+      setOpen(false);
+      button.focus();
+    }
+  });
+})();
+  </script>
+
+
+  
+
+
+</body>
+</html>

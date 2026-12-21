@@ -1,0 +1,347 @@
+<!doctype html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Back Office Login</title>
+
+  <script src="https://cdn.tailwindcss.com"></script>
+
+  <style>
+    * {
+      font-family: system-ui, -apple-system, "Segoe UI", Roboto, "Noto Sans Thai", sans-serif;
+    }
+
+    :root {
+      --panel: rgba(15, 23, 42, 0.88);
+      --border: rgba(255, 255, 255, 0.10);
+      --text-main: #f1f5f9;
+      --blue: #3b82f6;
+      --blue-hover: #2563eb;
+    }
+
+    body {
+      min-height: 100vh;
+      background:
+        linear-gradient(rgba(15, 23, 42, 0.90), rgba(15, 23, 42, 0.96)),
+        url("approve-bg.jpg");
+      background-size: cover;
+      background-position: center;
+      background-repeat: no-repeat;
+      color: var(--text-main);
+    }
+
+    .glass {
+      background: var(--panel);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      border: 1px solid var(--border);
+      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.40);
+    }
+
+    .input {
+      width: 100%;
+      border-radius: 12px;
+      border: 1px solid var(--border);
+      background: rgba(15, 23, 42, 0.90);
+      padding: 12px 14px;
+      color: white;
+      transition: 0.2s ease;
+    }
+
+    .input::placeholder { color: #64748b; }
+
+    .input:focus {
+      border-color: var(--blue);
+      box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.30);
+      outline: none;
+    }
+
+    .btn {
+      width: 100%;
+      background: var(--blue);
+      color: white;
+      font-weight: 700;
+      border-radius: 12px;
+      padding: 12px;
+      transition: 0.2s ease;
+    }
+
+    .btn:hover:not(:disabled) { background: var(--blue-hover); }
+    .btn:disabled { opacity: 0.60; cursor: not-allowed; }
+    .message-error { color: #fca5a5; }
+    .message-success { color: #86efac; }
+    .message-info { color: #7dd3fc; }
+  </style>
+</head>
+
+<body class="flex items-center justify-center p-4">
+  <main class="glass w-full max-w-md rounded-3xl p-8">
+    <div class="mb-7 text-center">
+      <div class="mx-auto mb-4 flex h-16 w-16 items-center justify-center rounded-2xl bg-blue-500/20 text-3xl">🔐</div>
+      <h1 class="text-3xl font-black">Back Office Login</h1>
+      <p class="mt-2 text-sm text-slate-400">The Sands Khaolak Meeting Room System</p>
+      <p id="destinationText" class="mt-1 text-xs text-slate-500">สำหรับแผนก FB</p>
+    </div>
+
+    <form id="loginForm" class="space-y-4" novalidate>
+      <div>
+        <label for="username" class="text-sm font-bold text-slate-300">Username</label>
+        <input
+          id="username"
+          class="input mt-1"
+          type="text"
+          placeholder="กรอก Username"
+          autocomplete="username"
+          required
+        />
+      </div>
+
+      <div>
+        <label for="password" class="text-sm font-bold text-slate-300">Password</label>
+        <input
+          id="password"
+          class="input mt-1"
+          type="password"
+          placeholder="กรอก Password"
+          autocomplete="current-password"
+          required
+        />
+      </div>
+
+      <button id="loginButton" type="submit" class="btn">Login</button>
+    </form>
+
+    <div id="messageBox" class="mt-4 hidden text-center text-sm font-semibold"></div>
+
+    <div class="mt-6 text-center">
+      <a href="index.html" class="text-sm font-semibold text-slate-400 transition hover:text-white">
+        ← กลับหน้าจองห้องประชุม
+      </a>
+    </div>
+  </main>
+
+  <script>
+    const SUPABASE_URL = "https://ueuuvqyowhnuplnpsjvd.supabase.co";
+    const SUPABASE_PUBLISHABLE_KEY = "sb_publishable_rOfgohkxsdFUf2XIqzd2fQ_aHbazL6e";
+
+    const loginForm = document.getElementById("loginForm");
+    const usernameInput = document.getElementById("username");
+    const passwordInput = document.getElementById("password");
+    const loginButton = document.getElementById("loginButton");
+    const messageBox = document.getElementById("messageBox");
+    const destinationText = document.getElementById("destinationText");
+
+    // รับหน้าปลายทางจาก URL เช่น login.html?next=dashboard.html
+    // อนุญาตเฉพาะหน้าภายในระบบ เพื่อป้องกัน Redirect ไปเว็บไซต์อื่น
+    const ALLOWED_DESTINATIONS = new Set([
+      "approve.html",
+      "dashboard.html"
+    ]);
+
+    function getDestination() {
+      const params = new URLSearchParams(window.location.search);
+      const requestedPage = String(params.get("next") || "").trim();
+      const storedPage = String(sessionStorage.getItem("login_destination") || "").trim();
+
+      if (ALLOWED_DESTINATIONS.has(requestedPage)) {
+        sessionStorage.setItem("login_destination", requestedPage);
+        return requestedPage;
+      }
+
+      if (ALLOWED_DESTINATIONS.has(storedPage)) {
+        return storedPage;
+      }
+
+      return "approve.html";
+    }
+
+    const destinationPage = getDestination();
+
+    destinationText.textContent =
+      destinationPage === "dashboard.html"
+        ? "เข้าสู่ระบบเพื่อเปิด Dashboard"
+        : "สำหรับแผนก FB";
+
+    function showMessage(type, message) {
+      messageBox.classList.remove(
+        "hidden",
+        "message-error",
+        "message-success",
+        "message-info"
+      );
+
+      if (type === "success") {
+        messageBox.classList.add("message-success");
+      } else if (type === "info") {
+        messageBox.classList.add("message-info");
+      } else {
+        messageBox.classList.add("message-error");
+      }
+
+      messageBox.textContent = message;
+    }
+
+    function setLoading(isLoading) {
+      loginButton.disabled = isLoading;
+      loginButton.textContent = isLoading ? "กำลังเข้าสู่ระบบ..." : "Login";
+    }
+
+    function clearStoredSession() {
+      sessionStorage.removeItem("approve_logged_in");
+      sessionStorage.removeItem("approve_username");
+      sessionStorage.removeItem("approve_department");
+      sessionStorage.removeItem("backoffice_token");
+      sessionStorage.removeItem("backoffice_expires_at");
+    }
+
+    function normalizeRpcResult(value) {
+      let result = value;
+
+      if (typeof result === "string") {
+        try {
+          result = JSON.parse(result);
+        } catch (_) {
+          return null;
+        }
+      }
+
+      if (Array.isArray(result)) {
+        result = result[0] ?? null;
+      }
+
+      return result && typeof result === "object" ? result : null;
+    }
+
+    async function callBackofficeLogin(username, password) {
+      const controller = new AbortController();
+      const timeoutId = setTimeout(() => controller.abort(), 15000);
+
+      try {
+        const response = await fetch(
+          `${SUPABASE_URL}/rest/v1/rpc/backoffice_login`,
+          {
+            method: "POST",
+            headers: {
+              "apikey": SUPABASE_PUBLISHABLE_KEY,
+              "Authorization": `Bearer ${SUPABASE_PUBLISHABLE_KEY}`,
+              "Content-Type": "application/json"
+            },
+            body: JSON.stringify({
+              p_username: username,
+              p_password: password
+            }),
+            cache: "no-store",
+            signal: controller.signal
+          }
+        );
+
+        const rawText = await response.text();
+        let responseData = null;
+
+        if (rawText) {
+          try {
+            responseData = JSON.parse(rawText);
+          } catch (_) {
+            throw new Error(`Supabase ตอบกลับไม่ถูกต้อง: ${rawText.slice(0, 150)}`);
+          }
+        }
+
+        if (!response.ok) {
+          const serverMessage =
+            responseData?.message ||
+            responseData?.details ||
+            responseData?.hint ||
+            `HTTP ${response.status}`;
+
+          throw new Error(serverMessage);
+        }
+
+        return normalizeRpcResult(responseData);
+      } catch (error) {
+        if (error.name === "AbortError") {
+          throw new Error("เชื่อมต่อ Supabase นานเกินไป กรุณาลองใหม่");
+        }
+        throw error;
+      } finally {
+        clearTimeout(timeoutId);
+      }
+    }
+
+    loginForm.addEventListener("submit", async function (event) {
+      event.preventDefault();
+
+      const username = usernameInput.value.trim();
+      const password = passwordInput.value;
+
+      if (!username) {
+        showMessage("error", "กรุณากรอก Username");
+        usernameInput.focus();
+        return;
+      }
+
+      if (!password) {
+        showMessage("error", "กรุณากรอก Password");
+        passwordInput.focus();
+        return;
+      }
+
+      clearStoredSession();
+      setLoading(true);
+      showMessage("info", "กำลังตรวจสอบ Username และ Password...");
+
+      try {
+        const data = await callBackofficeLogin(username, password);
+
+        if (!data) {
+          throw new Error("ไม่พบข้อมูลตอบกลับจากระบบ Login");
+        }
+
+        if (data.success !== true || !data.token) {
+          throw new Error(data.message || "Username หรือ Password ไม่ถูกต้อง");
+        }
+
+        sessionStorage.setItem("approve_logged_in", "true");
+        const rawDisplayName = String(data.displayName || "ASST.FB").trim();
+        const displayName = ["admin", "fb admin", "fb approval", "asst.fb"].includes(
+          rawDisplayName.toLowerCase()
+        )
+          ? "ASST.FB"
+          : rawDisplayName;
+
+        sessionStorage.setItem("approve_username", displayName);
+        sessionStorage.setItem("approve_department", data.department || "FB");
+        sessionStorage.setItem("backoffice_token", String(data.token));
+        sessionStorage.setItem("backoffice_expires_at", data.expiresAt || "");
+
+        const destinationName =
+          destinationPage === "dashboard.html" ? "Dashboard" : "Approval";
+
+        showMessage(
+          "success",
+          `เข้าสู่ระบบสำเร็จ กำลังเปิดหน้า ${destinationName}...`
+        );
+
+        const destinationUrl = new URL(destinationPage, window.location.href);
+        destinationUrl.searchParams.set("v", Date.now().toString());
+
+        setTimeout(function () {
+          sessionStorage.removeItem("login_destination");
+          window.location.replace(destinationUrl.href);
+        }, 600);
+      } catch (error) {
+        console.error("Back Office login error:", error);
+        clearStoredSession();
+        showMessage("error", error.message || "Username หรือ Password ไม่ถูกต้อง");
+        passwordInput.value = "";
+        passwordInput.focus();
+      } finally {
+        setLoading(false);
+      }
+    });
+
+    // ล้าง Session เก่าทุกครั้งเมื่อกลับมาหน้า Login
+    clearStoredSession();
+  </script>
+</body>
+</html>
