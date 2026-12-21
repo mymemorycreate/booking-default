@@ -4308,10 +4308,12 @@ body {
   </div>
 
   <script>
-    const SUPABASE_URL = "https://ueuuvqyowhnuplnpsjvd.supabase.co";
-    const SUPABASE_PUBLISHABLE_KEY = "sb_publishable_rOfgohkxsdFUf2XIqzd2fQ_aHbazL6e";
+    const SUPABASE_URL = "https://srkdijtquxzxcvodptsp.supabase.co";
+    const SUPABASE_PUBLISHABLE_KEY = "sb_publishable_YNzaaelo0vuF5rjT1f4FyA__h47bfXU";
     const STORAGE_BUCKET = "meeting-attachments";
     const SIGNATURE_STORAGE_BUCKET = "requester_signature_path";
+    // แจ้งเตือน LINE ตอนปฏิเสธการจอง: ปิดไว้ก่อน (เปลี่ยนเป็น true เมื่อพร้อมใช้งาน)
+    const LINE_NOTIFY_ENABLED = false;
 
     const APP_CONFIG = Object.freeze({
       locale: "th-TH-u-ca-gregory-nu-latn",
@@ -6128,6 +6130,16 @@ body {
         }
 
         if (data?.success) {
+          if (status === "Rejected" && !LINE_NOTIFY_ENABLED) {
+            showMessage(
+              "success",
+              `ปฏิเสธ ${bookingId} เรียบร้อย`
+            );
+
+            await loadBackofficeBookings();
+            return;
+          }
+
           if (status === "Rejected") {
             let lineResult = null;
 
