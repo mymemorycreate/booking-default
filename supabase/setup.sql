@@ -138,8 +138,8 @@ $$;
 create or replace function public.set_backoffice_password(p_username text, p_password text)
 returns text language plpgsql security definer set search_path = public, extensions as $$
 begin
-  if length(coalesce(p_password, '')) < 8 then
-    raise exception 'Password must be at least 8 characters';
+  if length(coalesce(p_password, '')) < 4 then
+    raise exception 'Password must be at least 4 characters';
   end if;
   insert into public.backoffice_users (username, password_hash)
   values (lower(trim(p_username)), crypt(p_password, gen_salt('bf')))
